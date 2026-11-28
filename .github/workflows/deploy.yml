@@ -21,7 +21,7 @@ jobs:
         run: |
           set -e
 
-          cd /home/deploy/apps/relay
+          cd /home/deploy/relay
 
           echo "Fetching latest code..."
           git fetch origin main
