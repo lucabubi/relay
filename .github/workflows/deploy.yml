@@ -1,0 +1,40 @@
+name: Deploy Relay
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+concurrency:
+  group: relay-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64, relay-vps]
+
+    steps:
+      - name: Deploy application
+        shell: bash
+        run: |
+          set -e
+
+          cd /home/deploy/apps/relay
+
+          echo "Fetching latest code..."
+          git fetch origin main
+
+          echo "Updating repository..."
+          git reset --hard origin/main
+
+          echo "Installing dependencies..."
+          npm ci
+
+          echo "Restarting application..."
+          pm2 restart relay --update-env
+
+          pm2 save
+
+          echo "Deployment completed!"
