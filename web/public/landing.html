@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relay: what's your favourite song?</title>
+<meta name="description" content="Sign in with Discord, move Relay into a voice channel and share one live control page with your server.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Relay: what's your favourite song?">
+<meta property="og:description" content="Sign in with Discord, move Relay into a voice channel and share one live control page with your server.">
+<meta property="og:image" content="favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#161c1a">
+<meta name="application-name" content="Relay">
+<meta name="apple-mobile-web-app-title" content="Relay">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<script src="assets/project-version.js"></script>
+<style>
+:root {
+  --p-bg: #161c1a; --p-surface: #1f2725; --p-ink: #e3e2da; --p-muted: #8e948d;
+  --p-accent: #9fc7b8; --p-accent-ink: #161c1a; --p-action: #9fc7b8; --p-action-ink: #161c1a;
+  --p-inv-bg: #e3e2da; --p-inv-surface: #d3d2cb; --p-inv-ink: #161c1a; --p-inv-muted: #555a55;
+  --p-inv-accent: #161c1a; --p-inv-accent-ink: #e3e2da; --p-inv-action: #161c1a; --p-inv-action-ink: #e3e2da;
+  --font-display: "Reddit Sans", system-ui, sans-serif;
+  --font-text: "Reddit Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+
+footer.closing.closing--short .closing__cta { min-height: 0; gap: 0; padding-bottom: var(--s-6); }
+footer.closing.closing--short .closing__cta .section-head { margin-bottom: 0; }
+footer.closing.closing--short .closing__cta .section-head p { color: var(--p-muted); }
+footer.closing.closing--short .closing__cta .btn { margin-top: var(--s-6); }
+.nav__link.is-current { color: var(--p-accent); font-weight: 600; }
+/* One hover system. The motion layer owns .btn (step, press, drawn links); this page adds no
+   competing transform, glow or shine. The drawn controls in the product pictures are a still. */
+.hero__art .btn, .app-frame .btn { pointer-events: none; }
+html:not([data-motion="off"]) button:is(.nav__logo, .footer__top):is(:hover, :focus-visible) .m-link {
+  background-size: 100% 1px, 100% 1px;
+  background-position: left 0 bottom 0, 0 100%;
+  transition-duration: var(--m-in);
+}
+/* The drawn underline sits level with the bottom bar of the mark. Give it room below
+   the word without growing the logo: the extra padding is cancelled by the margin. */
+header.nav--split .nav__logo .m-link { padding-bottom: 6px; margin-bottom: -4px; }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<style>
+/* The hero's lit ground and the product window inside its frame. */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.relay-win { overflow: hidden; border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); border-radius: var(--r-md); background: var(--p-surface); color: var(--p-ink); font: 400 13px/1.4 var(--font-text); }
+.relay-win__bar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); background: color-mix(in oklab, var(--p-surface) 80%, var(--p-bg)); }
+.relay-win__dots { display: flex; gap: 6px; }
+.relay-win__dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--p-muted); opacity: .55; }
+.relay-win__body { display: grid; grid-template-columns: 132px minmax(0, 1fr) 108px; min-height: 520px; }
+.relay-win__side { padding: 16px 12px; border-right: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); display: grid; align-content: start; gap: 4px; }
+.relay-win__side span { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; color: var(--p-muted); }
+.relay-win__side span.is-on { background: color-mix(in oklab, var(--p-accent) 18%, transparent); color: var(--p-ink); }
+.relay-win__side .ic { width: 16px; height: 16px; }
+.relay-win__main { padding: 24px; padding-right: var(--ly-cut-room); }
+.relay-win__main h4 { margin: 0 0 16px; font: 500 18px/1.2 var(--font-display); }
+.relay-now { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--p-bg) 70%, var(--p-surface)); }
+.relay-now__art { width: 44px; height: 44px; flex: none; border-radius: 8px; background: linear-gradient(135deg, var(--p-accent), var(--p-muted)); }
+.relay-now b { display: block; font-weight: 500; }
+.relay-now small { color: var(--p-muted); }
+.relay-wave { display: flex; align-items: end; gap: 3px; height: 28px; margin-top: 20px; }
+.relay-wave i { flex: 1; max-width: 8px; border-radius: 2px; background: var(--p-accent); opacity: .75; }
+.relay-wave i:nth-child(3n) { opacity: .35; }
+.relay-queue { display: grid; gap: 2px; margin-top: 20px; }
+.relay-queue div { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid color-mix(in oklab, var(--p-ink) 9%, transparent); color: var(--p-muted); }
+.relay-queue b { color: var(--p-ink); font-weight: 400; }
+.relay-queue span:last-child { font: 400 11px/1 var(--font-mono); }
+.relay-win__chips { padding: 24px 12px; display: grid; align-content: start; gap: 10px; }
+.relay-chip { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); border-radius: 999px; color: var(--p-muted); font-size: 11px; }
+.relay-chip .ic { width: 14px; height: 14px; object-fit: fill; }
+.relay-note { padding: 16px; border: 1px solid #161c1a; background: #e3e2da; color: #161c1a; }
+.relay-note__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgb(22 28 26 / 18%); color: #555a55; font-size: 12px; }
+.relay-note__row:first-of-type { border-top: 0; }
+.relay-note__row b { color: #161c1a; font-weight: 500; }
+.relay-note__row em { font-style: normal; color: #161c1a; }
+@media (max-width: 1023px) { .relay-win__body { grid-template-columns: 104px minmax(0, 1fr); min-height: 400px; } .relay-win__chips { display: none; } }
+/* The app frame in the second section: one real app window, not a card inside a card. */
+.section--move .app-frame {
+  height: clamp(380px, 46svh, 520px);
+  min-height: 0;
+  margin-top: var(--s-5);
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent);
+  border-radius: var(--r-lg);
+  background: var(--p-surface);
+  align-items: stretch;
+  justify-content: stretch;
+}
+.relay-app { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+.relay-app__chrome { display: flex; align-items: center; gap: 12px; height: 44px; flex: none; padding: 0 16px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); background: color-mix(in oklab, var(--p-surface) 82%, var(--p-bg)); }
+.relay-app__dots { display: flex; gap: 6px; }
+.relay-app__dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--p-muted); opacity: .55; }
+.relay-app__crumb { min-width: 0; overflow: hidden; color: var(--p-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.relay-app__crumb b { color: var(--p-ink); font-weight: 500; }
+.relay-app__status { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--p-accent); font-size: 12px; white-space: nowrap; }
+.relay-app__status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in oklab, var(--p-accent) 14%, transparent); }
+.relay-app__body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); flex: 1; min-height: 0; }
+.relay-app__pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--s-4); }
+.relay-app__pane--list { border-right: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); background: color-mix(in oklab, var(--p-bg) 26%, var(--p-surface)); }
+.relay-app__pane--live { background: radial-gradient(80% 65% at 50% 32%, color-mix(in oklab, var(--p-accent) 12%, transparent), transparent 72%), var(--p-surface); }
+.relay-app__pane-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: var(--s-4); }
+.relay-app__pane-head h3 { margin: 0; font: 500 20px/1.2 var(--font-display); }
+.relay-app__channels { display: grid; gap: 4px; min-height: 0; }
+.relay-app__channels > div { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 10px; color: var(--p-muted); }
+.relay-app__channels > div.is-on { background: color-mix(in oklab, var(--p-accent) 16%, transparent); color: var(--p-ink); }
+.relay-app__channels .ic { width: 16px; height: 16px; flex: none; }
+.relay-channel__copy { display: grid; min-width: 0; }
+.relay-channel__copy b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.relay-channel__copy small { margin-top: 2px; color: var(--p-muted); font-size: 11px; }
+.relay-channel__live { width: 6px; height: 6px; flex: none; margin-left: auto; border-radius: 50%; background: var(--p-accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--p-accent) 14%, transparent); }
+.relay-app__pane-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: var(--s-4); color: var(--p-muted); font-size: 11px; }
+.relay-call { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; flex: 1; min-height: 0; overflow: hidden; border-radius: 14px; background: linear-gradient(160deg, color-mix(in oklab, var(--p-accent) 18%, var(--p-bg)), color-mix(in oklab, var(--p-bg) 88%, var(--p-surface))); }
+.relay-call::before { content: ""; position: absolute; inset: -40%; z-index: -1; background: conic-gradient(from 40deg, transparent, color-mix(in oklab, var(--p-accent) 32%, transparent), transparent 55%, color-mix(in oklab, var(--p-ink) 12%, transparent), transparent); filter: blur(36px); opacity: .55; animation: relay-orbit 24s linear infinite; }
+.relay-call__orb { position: relative; width: 76px; height: 76px; margin-bottom: 12px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--p-ink) 8%, var(--p-surface)) 0, color-mix(in oklab, var(--p-accent) 28%, var(--p-surface)) 62%, color-mix(in oklab, var(--p-ink) 28%, var(--p-surface)) 100%); box-shadow: 0 0 0 4px color-mix(in oklab, var(--p-bg) 72%, transparent), 0 0 0 5px color-mix(in oklab, var(--p-accent) 78%, transparent), inset 0 -8px 16px -6px color-mix(in oklab, var(--p-ink) 32%, transparent); }
+.relay-call__orb::before { content: ""; position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle at 32% 64%, color-mix(in oklab, var(--p-accent) 58%, var(--p-bg)) 0, transparent 34%), radial-gradient(circle at 70% 34%, color-mix(in oklab, var(--p-ink) 32%, var(--p-bg)) 0, transparent 30%), conic-gradient(from 40deg, transparent 0 18%, color-mix(in oklab, var(--p-accent) 26%, transparent) 30%, transparent 46%, color-mix(in oklab, var(--p-ink) 14%, transparent) 70%, transparent 86%); filter: blur(7px); opacity: .9; animation: relay-pearl 18s linear infinite; }
+.relay-call__meta { display: grid; justify-items: center; gap: 2px; }
+.relay-call__meta b { font: 500 16px/1.2 var(--font-display); }
+.relay-call__meta span { color: var(--p-ink); font-size: 12px; }
+.relay-call__wave { display: flex; align-items: center; gap: 3px; height: 24px; margin-top: 12px; }
+.relay-call__wave i { width: 2px; height: calc(var(--h) * 1px); border-radius: 1px; background: color-mix(in oklab, var(--p-ink) 58%, transparent); transform-origin: 50% 50%; animation: relay-wave 900ms ease-in-out infinite alternate; animation-delay: var(--d, 0ms); }
+.relay-app__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); }
+.relay-app__facts div { display: grid; gap: 4px; min-width: 0; }
+.relay-app__facts span { color: var(--p-ink); font-size: 11px; }
+.relay-app__facts b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.relay-app__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-3); }
+.relay-app__actions .btn { min-height: 44px; }
+@keyframes relay-orbit { to { transform: rotate(360deg); } }
+@keyframes relay-pearl { to { transform: rotate(360deg); } }
+@keyframes relay-wave { from { transform: scaleY(.35); } to { transform: scaleY(1.15); } }
+@media (max-width: 1023px) {
+  .relay-app__body { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .relay-app__pane { padding: var(--s-3); }
+}
+@media (max-width: 767px) {
+  .section--move .app-frame { height: auto; min-height: 0; }
+  .relay-app__chrome { height: 40px; }
+  .relay-app__body { grid-template-columns: 1fr; }
+  .relay-app__pane--list { border-right: 0; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); }
+  .relay-app__pane-foot { display: none; }
+  .relay-app__channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .relay-app__channels > div:nth-of-type(n + 5) { display: none; }
+  .relay-app__pane--live { padding-bottom: var(--s-4); }
+  .relay-call { min-height: 210px; }
+}
+@media (max-width: 639px) {
+  .hero__art > .ly-piece--main { left: 0; top: 0; width: 100%; }
+  .relay-win__body { grid-template-columns: 1fr; min-height: 0; }
+  .relay-win__side, .relay-win__chips { display: none; }
+  .relay-win__main { padding: var(--s-4) 0; }
+  .section--move .app-frame { height: 380px; }
+  .relay-app__pane--list { display: none; }
+  .relay-app__pane--live { padding: var(--s-3); }
+  .relay-app__pane-head { margin-bottom: var(--s-2); }
+  .relay-app__pane-head h3 { font-size: 18px; }
+  .relay-call { min-height: 0; padding: var(--s-2) 0; }
+  .relay-call__orb { width: 56px; height: 56px; }
+  .relay-call__wave { margin-top: var(--s-2); }
+  .relay-call__wave i:nth-of-type(n + 13) { display: none; }
+  .relay-app__facts { gap: var(--s-3); margin-top: var(--s-3); padding-top: var(--s-2); }
+  .relay-app__actions { margin-top: var(--s-2); }
+  .relay-app__actions .btn { flex: 1; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relay-call::before, .relay-call__orb::before, .relay-call__wave i { animation: none; }
+}
+/* The one effect sits in a framed window beside the copy. */
+.section--share .span-5 > .btn { margin-top: var(--s-4); }
+.section--share .visual-frame { min-height: clamp(520px, 64svh, 640px); padding: var(--s-5); border-radius: var(--r-lg); }
+.relay-public { position: relative; z-index: 1; max-width: 460px; padding: var(--s-5); border: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--p-surface) 92%, transparent); box-shadow: 0 18px 40px -24px rgb(0 0 0 / .6); }
+.relay-public h3 { margin: 0 0 8px; font: 500 20px/1.2 var(--font-display); }
+.relay-public p { margin: 0 0 var(--s-4); color: var(--p-muted); }
+.relay-public__url { display: block; margin-bottom: var(--s-4); padding: 12px; border: 1px solid color-mix(in oklab, var(--p-ink) 12%, transparent); border-radius: 8px; color: var(--p-ink); font: 400 12px/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.relay-public__states { display: grid; gap: 2px; }
+.relay-public__states div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); color: var(--p-muted); }
+.relay-public__states b { color: var(--p-accent); font-weight: 500; }
+@media (max-width: 1023px) {
+  .section--share .visual-frame { min-height: 0; padding: var(--s-4); justify-content: flex-start; }
+  .relay-public { width: 100%; max-width: none; margin: 0; padding: var(--s-4); border: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); border-radius: 12px; }
+  .relay-public__url { padding: 12px; }
+}
+@media (max-width: 639px) {
+  .section--share .visual-frame { padding: var(--s-3); }
+  .relay-public { padding: var(--s-3); }
+}
+@media (min-width: 360px) and (max-width: 639px) { .section--share .visual-frame { min-height: 320px; align-items: flex-end; } }
+/* Public controls: one real app window across the wrap — the server list beside the controls
+   for the selected server. The frame is the window; the panes are its columns, not two cards. */
+@media (min-width: 640px) { main > .section--controls { height: auto; min-height: calc(var(--h, 1) * 100svh); } }
+main > .section--controls > .wrap > .section-head { max-width: none; margin-bottom: 0; }
+main > .section--controls > .wrap > .app.ui { min-height: 460px; max-height: 720px; }
+.section--controls .app.ui {
+  --fx-bg: #ffffff; --fx-surface: #f4f6f3; --fx-ink: #161c1a; --fx-muted: #5d655f;
+  --fx-accent: #2f6b57; --fx-accent-ink: #ffffff;
+  --ui-font: var(--font-text); --ui-radius: 12px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  flex: 1 1 0; min-height: 460px; max-height: 720px; margin-top: var(--head-gap);
+  background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow);
+}
+.section--controls .app > .app__pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.section--controls .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.section--controls .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 48px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+.section--controls .app > .app__pane--list::after { height: 64px; }
+.section--controls .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.section--controls .app .ui-win { width: 100%; height: 100%; }
+.section--controls .app .ui-win__crumb .mark { width: 14px; height: 14px; background: var(--u-ink); }
+.section--controls .app .ui-toggles { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; height: auto; min-height: 0; }
+.section--controls .app .ui-toggles .ui-toggles__list { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.section--controls .app .ui-toggles .ui-tg { flex: 1 1 auto; min-height: 52px; }
+.section--controls .app .ctl-link { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; flex: none; padding: 12px 64px 12px 16px; border-top: 1px solid var(--u-line); background: var(--u-fill); }
+.section--controls .app .ctl-link__label { font-size: 13px; font-weight: 500; }
+.section--controls .app .ctl-link__url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.3 var(--font-mono); color: var(--u-soft); }
+.section--controls .app .ctl-link__action { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--u-ink); color: var(--u-bg); font-size: 13px; font-weight: 500; }
+@media (min-width: 1024px) and (max-width: 1279px) { .section--controls .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .section--controls .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; max-height: none; }
+  .section--controls .app > .app__pane--list { max-height: 252px; }
+  .section--controls .app > .app__pane--list::after { display: none; }
+  .section--controls .app .ui-win__side { display: none; }
+  .section--controls .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .section--controls .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  .section--controls .app > .app__pane--open { min-height: 460px; }
+}
+@media (max-width: 639px) {
+  .section--controls .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .section--controls .app > .app__pane--list { display: none; }
+  .section--controls .app > .app__pane + .app__pane { border-top: 0; }
+  .section--controls .app > .app__pane--open { min-height: 0; }
+  .section--controls .app .ctl-link { grid-template-columns: minmax(0, 1fr) auto; }
+  .section--controls .app .ctl-link__label { display: none; }
+}
+@media (max-width: 1023px) {
+  .footer__legal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-4); justify-content: start; }
+  .footer__legal span:first-child { grid-column: 1 / span 6; }
+  .footer__legal span:last-child { grid-column: 7 / span 6; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  main > .section--controls { --mo-gap: 0px; }
+  footer.closing { --padt: 96px; }
+}
+@media (max-width: 639px) {
+  footer.closing { --padt: 72px; }
+  footer.closing > .wrap { row-gap: var(--s-4); }
+  .closing__cta .section-head p { display: none; }
+  .section--share .span-5 > .btn { width: 100%; }
+}
+/* The bar keeps only the name and one action: no section links and no hash targets. */
+button.skip-link { border: 0; background: transparent; padding: 0; }
+button.nav__logo { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; }
+header.nav--split:not(:has(.nav__links)) .nav__logo { grid-column: 1; justify-self: start; }
+button.footer__top { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.footer__top:hover { color: var(--ink); }
+@media (max-width: 639px) { button.footer__top { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
+@media (min-width: 1024px) { .nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; } }
+/* Version chip: a quiet grey rectangle held in the middle of the top bar. */
+.version-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px 10px; border: 1px solid color-mix(in oklab, var(--p-ink) 16%, transparent);
+  border-radius: var(--r-sm); background: color-mix(in oklab, var(--p-muted) 24%, var(--p-surface));
+  color: var(--p-ink); font: 400 12px/1 var(--font-mono); white-space: nowrap;
+}
+header.nav--split .nav__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+header.nav--split:not(:has(.nav__links)) .nav__logo { grid-column: 1; grid-row: 1; justify-self: start; }
+header.nav--split .version-chip { grid-column: 2; grid-row: 1; justify-self: center; }
+header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; }
+</style>
+</head>
+<body>
+<!-- Plan: software. Deal: hero collage, nav-split, footer-dark, close-type, surface-pairs, solid buttons, stack mark;
+     palette green-black-bone (a near-black ground and muted green answer a control room's low light);
+     ground sage; effect gradient-mesh in the share window; one moment, iris-opens, in the controls section. -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <button class="skip-link" type="button" data-back-to-top>Skip to content</button>
+    <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+    <span class="version-chip mono" id="project-version"></span>
+    <div class="nav__actions"><a class="btn btn--primary" href="/app">Open dashboard</a></div>
+  </div>
+</header>
+<script>
+  (function () {
+    var chip = document.getElementById('project-version')
+    chip.textContent = window.RELAY_PROJECT_VERSION
+    chip.setAttribute('aria-label', 'Relay project version ' + window.RELAY_PROJECT_VERSION)
+  })()
+</script>
+
+<main data-top tabindex="-1">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Relay: what's your favourite song?</h1>
+        <p class="hero__lead">Control it from a browser. Sign in with Discord, pick a server you own, and move Relay into a voice channel. Paste a YouTube, Spotify or direct audio link.</p>
+        <div class="btn-row">
+          <button class="btn btn--primary" type="button" data-auth-login>Log in with Discord</button>
+          <button class="btn btn--secondary" type="button" data-bot-invite>Invite the bot</button>
+        </div>
+        <p class="hero__proof">Owners choose from 7 controls for every listener.</p>
+      </div>
+      <div class="hero__art span-6 start-7" role="img" aria-label="Relay's control board with a track playing, a queue and source buttons for YouTube, SoundCloud and Bandcamp">
+        <div class="ly-piece ly-piece--main relay-win" aria-hidden="true">
+          <div class="relay-win__bar"><span class="relay-win__dots"><i></i><i></i><i></i></span><span>Relay · Midnight Lounge</span></div>
+          <div class="relay-win__body">
+            <div class="relay-win__side">
+              <span class="is-on"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt="">Midnight Lounge</span>
+              <span><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt="">Study Hall</span>
+              <span class="ly-cut-hide"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt="">Team Standup</span>
+            </div>
+            <div class="relay-win__main">
+              <h4>Now playing</h4>
+              <div class="relay-now"><span class="relay-now__art"></span><div><b>Night Drive</b><small>Queued by Mira · 3:42</small></div></div>
+              <div class="relay-wave" aria-hidden="true"><i style="height:40%"></i><i style="height:72%"></i><i style="height:52%"></i><i style="height:88%"></i><i style="height:64%"></i><i style="height:34%"></i><i style="height:76%"></i><i style="height:48%"></i><i style="height:92%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:42%"></i><i style="height:82%"></i><i style="height:50%"></i><i style="height:66%"></i></div>
+              <div class="relay-queue">
+                <div><span>01</span><b>Soft Focus</b><span>4:08</span></div>
+                <div><span>02</span><b>Late Train</b><span>2:57</span></div>
+                <div><span>03</span><b>Open Window</b><span>5:21</span></div>
+              </div>
+            </div>
+            <div class="relay-win__chips">
+              <span class="relay-chip"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/youtube.svg" alt="">YouTube</span>
+              <span class="relay-chip"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/soundcloud.svg" alt="">SoundCloud</span>
+              <span class="relay-chip"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/bandcamp.svg" alt="">Bandcamp</span>
+              <span class="relay-chip"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/direct-audio.svg" alt="">Direct audio</span>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note d-card relay-note" aria-hidden="true" data-ly-steps="700">
+          <div class="relay-note__row"><b>Relay is in Midnight Lounge</b><em>Live</em></div>
+          <div class="relay-note__row" data-step><span>Queue</span><b>3 songs</b></div>
+          <div class="relay-note__row" data-step><span>Volume</span><b>68%</b></div>
+          <div class="relay-note__row" data-step><span>Public link</span><b>Shared</b></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section section--move" aria-labelledby="move-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5"><div class="section-head"><h2 id="move-h">Move Relay into voice</h2><p>The channel board shows where Relay is and what is playing.</p></div></div>
+        <div class="span-6 start-7"><p>Open a server, choose a voice channel and bring Relay in. Everyone watching the board sees the same move.</p><a class="link" href="/public">Open the public console</a></div>
+      </div>
+      <div class="frame frame--hero app-frame" role="img" aria-label="Relay's control window with Midnight Lounge selected and Night Drive playing">
+        <div class="relay-app" aria-hidden="true">
+          <div class="relay-app__chrome">
+            <span class="relay-app__dots"><i></i><i></i><i></i></span>
+            <span class="relay-app__crumb">Relay / <b>Voice channels</b></span>
+            <span class="relay-app__status"><i></i>Connected</span>
+          </div>
+          <div class="relay-app__body">
+            <div class="relay-app__pane relay-app__pane--list">
+              <div class="relay-app__pane-head"><h3>Voice channels</h3><span class="t-label">Midnight Lounge</span></div>
+              <div class="relay-app__channels">
+                <div class="is-on"><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt=""><span class="relay-channel__copy"><b>Midnight Lounge</b><small>Relay + 4 listening</small></span><i class="relay-channel__live"></i></div>
+                <div><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt=""><span class="relay-channel__copy"><b>Study Hall</b><small>2 listening</small></span></div>
+                <div><img class="ic ic-16" width="16" height="16" loading="lazy" src="assets/icons/discord.svg" alt=""><span class="relay-channel__copy"><b>Team Standup</b><small>Empty</small></span></div>
+              </div>
+              <div class="relay-app__pane-foot"><span>3 channels</span><span>Midnight Lounge</span></div>
+            </div>
+            <div class="relay-app__pane relay-app__pane--live">
+              <div class="relay-app__pane-head"><h3>Relay</h3><span class="d-chip">Live</span></div>
+              <div class="relay-call">
+                <div class="relay-call__orb"></div>
+                <div class="relay-call__meta"><b>Night Drive</b><span>Queued by Mira · 3:42</span></div>
+                <div class="relay-call__wave">
+                  <i style="--h:6;--d:0ms"></i><i style="--h:11;--d:-120ms"></i><i style="--h:8;--d:-240ms"></i><i style="--h:16;--d:-360ms"></i><i style="--h:12;--d:-480ms"></i><i style="--h:5;--d:-600ms"></i><i style="--h:14;--d:-720ms"></i><i style="--h:9;--d:-840ms"></i><i style="--h:19;--d:-960ms"></i><i style="--h:11;--d:-1080ms"></i><i style="--h:7;--d:-1200ms"></i><i style="--h:15;--d:-1320ms"></i><i style="--h:10;--d:-1440ms"></i><i style="--h:17;--d:-1560ms"></i><i style="--h:8;--d:-1680ms"></i><i style="--h:5;--d:-1800ms"></i>
+                </div>
+              </div>
+              <div class="relay-app__facts">
+                <div><span>Channel</span><b>Midnight Lounge</b></div>
+                <div><span>Volume</span><b>68%</b></div>
+              </div>
+              <div class="relay-app__actions"><span class="btn btn--primary">Move bot</span><span class="btn btn--secondary">Disconnect</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--share" aria-labelledby="share-h">
+    <div class="wrap grid grid--top">
+      <div class="span-5">
+        <div class="section-head"><h2 id="share-h">Public console page</h2></div>
+        <p>The public console opens without a Discord login. Everyone sees the same queue, track and volume.</p>
+        <a class="btn btn--primary" href="/public">Open public console</a>
+      </div>
+      <div class="span-6 start-7">
+        <div class="frame visual-frame" data-visual data-fx="gradient-mesh" data-fx-seed="18" data-fx-palette='{"bg":"#161c1a","surface":"#24312d","ink":"#e3e2da","muted":"#8e948d","accent":"#9fc7b8"}' data-fx-params='{"speed":0.04,"calm":0.45,"calmX":0.2,"calmY":0.7,"tint":0.6,"relief":0.35}' role="img" aria-label="A public console link with live queue and volume states">
+          <div class="relay-public" aria-hidden="true">
+            <h3>Public console</h3>
+            <p>No Discord login needed.</p>
+            <span class="relay-public__url">/public?guild=midnight-lounge&amp;key=shared-link</span>
+            <div class="relay-public__states"><div><span>Track</span><b>Night Drive</b></div><div><span>Queue</span><b>3 songs</b></div><div><span>Volume</span><b>68%</b></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--controls ground-inverse" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="controls-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="controls-h">Public controls</h2><p>Owners choose which actions listeners can use on each server. The public console shows only the ones left on.</p></div>
+      <div class="ui app fill" role="img" aria-label="Relay owner settings: a server list beside seven public controls" data-ui-pause-host>
+        <div class="app__pane app__pane--list" aria-hidden="true">
+          <div class="ui ui-panel ui-win" data-ui="window">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb"><span class="mark" data-mark="stack" aria-hidden="true"></span>Relay <i>/</i> <b>Servers</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>All<em>12</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Owned<em>9</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Public<em>7</em></span>
+                <span class="ui-win__label">Views</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Music</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Study</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols" aria-hidden="true"><span>Server</span><span>Controls</span><span>State</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row is-sel" data-row><span class="ui-avatar" data-tone="1">ML</span><span class="ui-win__who">Midnight Lounge</span><span class="ui-win__sub">Owner · 6 controls on</span><span class="ui-win__st is-you" data-st>6 on</span><span class="ui-win__age">Live</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SH</span><span class="ui-win__who">Study Hall</span><span class="ui-win__sub">Owner · 4 controls on</span><span class="ui-win__st" data-st>4 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">TS</span><span class="ui-win__who">Team Standup</span><span class="ui-win__sub">Owner · 5 controls on</span><span class="ui-win__st" data-st>5 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">DW</span><span class="ui-win__who">Deep Work</span><span class="ui-win__sub">Admin · 3 controls on</span><span class="ui-win__st" data-st>3 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">FC</span><span class="ui-win__who">Film Club</span><span class="ui-win__sub">Owner · 6 controls on</span><span class="ui-win__st" data-st>6 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">NS</span><span class="ui-win__who">Night Shift</span><span class="ui-win__sub">Owner · 2 controls on</span><span class="ui-win__st" data-st>2 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">SJ</span><span class="ui-win__who">Sunday Jazz</span><span class="ui-win__sub">Admin · 5 controls on</span><span class="ui-win__st" data-st>5 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">KR</span><span class="ui-win__who">Kitchen Radio</span><span class="ui-win__sub">Owner · 1 control on</span><span class="ui-win__st" data-st>1 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">GN</span><span class="ui-win__who">Game Night</span><span class="ui-win__sub">Owner · 6 controls on</span><span class="ui-win__st" data-st>6 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">RR</span><span class="ui-win__who">Reading Room</span><span class="ui-win__sub">Admin · 4 controls on</span><span class="ui-win__st" data-st>4 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">LS</span><span class="ui-win__who">Lakeside</span><span class="ui-win__sub">Owner · 0 controls on</span><span class="ui-win__st" data-st>0 on</span><span class="ui-win__age">—</span></li>
+                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">LT</span><span class="ui-win__who">Last Train</span><span class="ui-win__sub">Owner · 3 controls on</span><span class="ui-win__st" data-st>3 on</span><span class="ui-win__age">—</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open" data-ui-loop aria-hidden="true">
+          <div class="ui ui-panel ui-toggles" data-ui="toggles" data-ui-still>
+            <div class="ui-head">
+              <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+              <div class="ui-title">What listeners may do</div>
+              <span class="ui-spacer"></span>
+              <div class="ui-meta" data-tg-count>6 of 7 on</div>
+            </div>
+            <ul class="ui-toggles__list">
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Public console</span><span class="ui-tg__sub">Channel, track and queue</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Public console"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Move the bot</span><span class="ui-tg__sub">Between voice channels</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Move the bot"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Play a link</span><span class="ui-tg__sub">Start a song immediately</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Play a link"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Manage the queue</span><span class="ui-tg__sub">Add, reorder and remove songs</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Manage the queue"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Playback controls</span><span class="ui-tg__sub">Pause, resume and stop</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Playback controls"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Volume and mute</span><span class="ui-tg__sub">Change the output level</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" tabindex="-1" aria-label="Volume and mute"><i></i></button></li>
+              <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Disconnect the bot</span><span class="ui-tg__sub">Make Relay leave the channel</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" tabindex="-1" aria-label="Disconnect the bot"><i></i></button></li>
+            </ul>
+          </div>
+          <div class="ctl-link"><span class="ctl-link__label">Shared link</span><span class="ctl-link__url">/public?g=midnight</span><span class="ctl-link__action">Copy</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing closing--short footer--dark ground-inverse" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">One shared board for the whole server.</h2><p>Pick a server you own, then share one link with everyone listening.</p></div>
+      <a class="btn btn--primary" href="/app">Open dashboard</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+          <p class="footer__lede">Relay gives a Discord server one shared place to control audio.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Controls</h3><ul><li><a href="/app">Owner settings</a></li><li><a href="/app">Server setup</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Links</h3><ul><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li><li><a href="/public">Listener view</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/app">Open dashboard</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Relay made with ♥ by <a class="m-link m-link--bare" href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a></span>
+        <span>This software is not affiliated with or endorsed by Discord Inc.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script>
+(() => {
+  // Only server-approved destinations may be used after sign-in. Never take
+  // a redirect target straight from the query string (open redirect risk).
+  const ALLOWED_TARGETS = { app: '/app' }
+  const params = new URLSearchParams(window.location.search)
+  const autoStartTarget = ALLOWED_TARGETS[params.get('next')] || null
+  const target = autoStartTarget || '/app'
+  let auth = null
+  let starting = false
+
+  const loadAuth = async () => {
+    if (!auth) auth = await fetch('/api/auth/url').then((r) => r.json()).catch(() => ({ url: null, demo: false }))
+    return auth
+  }
+
+  const beginAuth = async () => {
+    if (starting) return
+    starting = true
+    try {
+      const { user } = await fetch('/api/auth/me', { credentials: 'include' })
+        .then((r) => r.json())
+        .catch(() => ({ user: null }))
+      if (user) {
+        window.location.assign(target)
+        return
+      }
+      const state = await loadAuth()
+      if (state.demo) {
+        await fetch('/api/auth/demo', { method: 'POST', credentials: 'include' })
+        window.location.assign(target)
+      } else if (state.url) {
+        window.location.assign(state.url)
+      }
+    } finally {
+      starting = false
+    }
+  }
+
+  document.querySelectorAll('[data-auth-login], a[href="/app"]').forEach((element) => {
+    element.addEventListener('click', (event) => {
+      event.preventDefault()
+      void beginAuth()
+    })
+  })
+
+  if (autoStartTarget) void beginAuth()
+
+  document.querySelectorAll('[data-bot-invite]').forEach((button) => {
+    loadAuth().then(async () => {
+      const response = await fetch('/api/auth/bot-invite').then((r) => r.json()).catch(() => ({ url: null }))
+      if (!response.url) { button.hidden = true; return }
+      button.addEventListener('click', () => window.open(response.url, '_blank', 'noopener'))
+    })
+  })
+})()
+</script>
+<script>
+(() => {
+  const main = document.querySelector('[data-top]')
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let frame = 0
+
+  const cancel = () => {
+    if (!frame) return
+    cancelAnimationFrame(frame)
+    frame = 0
+  }
+
+  const finish = () => {
+    frame = 0
+    main?.focus({ preventScroll: true })
+  }
+
+  // Distance-scaled, capped duration; an ease-out settles instead of arriving at a hard stop.
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+
+  const scrollToTop = (event) => {
+    event.preventDefault()
+    cancel()
+    const from = window.scrollY
+    if (reduce.matches || from === 0) {
+      window.scrollTo(0, 0)
+      finish()
+      return
+    }
+    const duration = Math.min(900, 280 + from * 0.45)
+    const started = performance.now()
+    const step = (now) => {
+      const progress = Math.min(1, (now - started) / duration)
+      window.scrollTo(0, Math.round(from * (1 - easeOut(progress))))
+      if (progress < 1) frame = requestAnimationFrame(step)
+      else finish()
+    }
+    frame = requestAnimationFrame(step)
+  }
+
+  document.querySelectorAll('[data-back-to-top]').forEach((button) => {
+    button.addEventListener('click', scrollToTop)
+  })
+
+  // The user always wins: direct scroll, touch or input cancels the animated scroll immediately.
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    window.addEventListener(type, cancel, { passive: true })
+  }
+})()
+</script>
+</body>
+</html>

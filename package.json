@@ -1,0 +1,23 @@
+{
+  "name": "relay-discord-audio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Web-controlled Discord audio bot",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
+    "db:init": "node server/scripts/init-db.mjs",
+    "db:reset": "node server/scripts/init-db.mjs --force"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
