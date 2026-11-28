@@ -19,22 +19,115 @@ jobs:
       - name: Deploy application
         shell: bash
         run: |
-          set -e
+          set -Eeuo pipefail
 
-          cd /home/deploy/relay
+          APP_DIR="/home/deploy/relay"
 
+          echo "================================"
+          echo "Starting Relay deployment"
+          echo "================================"
+
+          cd "$APP_DIR"
+
+          # Verify required files
+          if [ ! -f ".env" ]; then
+            echo "ERROR: .env file not found!"
+            exit 1
+          fi
+
+          if [ ! -f "package-lock.json" ]; then
+            echo "ERROR: package-lock.json not found!"
+            exit 1
+          fi
+
+          # Verify Node.js version
+          node -e '
+            const [major, minor] = process.versions.node
+              .split(".")
+              .map(Number);
+
+            if (major < 22 || (major === 22 && minor < 5)) {
+              console.error("Node.js 22.5+ is required.");
+              process.exit(1);
+            }
+
+            console.log("Node.js version:", process.version);
+          '
+
+          # Verify required tools
+          command -v npm
+          command -v git
+          command -v pm2
+          command -v python3
+
+          # Update repository
           echo "Fetching latest code..."
           git fetch origin main
 
           echo "Updating repository..."
           git reset --hard origin/main
 
+          # Install dependencies, including Vite
           echo "Installing dependencies..."
-          npm ci
+          npm ci --include=dev --no-audit --no-fund
 
-          echo "Restarting application..."
-          pm2 restart relay --update-env
+          # Build frontend
+          echo "Building frontend..."
+          npm run build
 
+          # Verify build output
+          if [ ! -f "web/dist/index.html" ]; then
+            echo "ERROR: frontend build failed."
+            exit 1
+          fi
+
+          if [ ! -f "web/dist/landing.html" ]; then
+            echo "ERROR: landing page missing from build."
+            exit 1
+          fi
+
+          # Start or restart application
+          echo "Restarting Relay..."
+
+          if pm2 describe relay >/dev/null 2>&1; then
+            pm2 restart relay --update-env
+          else
+            pm2 start npm --name relay -- start
+          fi
+
+          # Health check
+          echo "Checking application health..."
+
+          healthy=false
+
+          for attempt in {1..20}; do
+            if node --input-type=module -e '
+              const response = await fetch(
+                "http://127.0.0.1:4000/api/health"
+              );
+
+              if (!response.ok) process.exit(1);
+
+              const result = await response.json();
+
+              if (!result.ok) process.exit(1);
+            ' 2>/dev/null; then
+              healthy=true
+              break
+            fi
+
+            sleep 2
+          done
+
+          if [ "$healthy" != true ]; then
+            echo "ERROR: Relay health check failed."
+            pm2 logs relay --lines 50 --nostream || true
+            exit 1
+          fi
+
+          # Save PM2 process list
           pm2 save
 
-          echo "Deployment completed!"
+          echo "================================"
+          echo "Deployment completed successfully!"
+          echo "================================"
