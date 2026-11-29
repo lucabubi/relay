@@ -100,29 +100,42 @@ jobs:
 
           healthy=false
 
-          for attempt in {1..20}; do
-            if node --input-type=module -e '
-              const response = await fetch(
-                "http://127.0.0.1:4000/api/health"
-              );
+          for attempt in {1..45}; do
+              echo "Health check attempt $attempt/45..."
 
-              if (!response.ok) process.exit(1);
+              if node --input-type=module -e '
+                try {
+                  const response = await fetch(
+                    "http://127.0.0.1:4000/api/health",
+                    { signal: AbortSignal.timeout(3000) }
+                  );
 
-              const result = await response.json();
+                  console.log("HTTP status:", response.status);
 
-              if (!result.ok) process.exit(1);
-            ' 2>/dev/null; then
-              healthy=true
-              break
-            fi
+                  const result = await response.json();
+                  console.log("Health response:", result);
 
-            sleep 2
+                  if (!response.ok || result.ok !== true) {
+                    process.exit(1);
+                  }
+                } catch (error) {
+                  console.error("Health check error:", error.message);
+                  process.exit(1);
+                }
+              '; then
+                  healthy=true
+                  echo "Relay is healthy!"
+                  break
+              fi
+
+              sleep 2
           done
 
           if [ "$healthy" != true ]; then
-            echo "ERROR: Relay health check failed."
-            pm2 logs relay --lines 50 --nostream || true
-            exit 1
+              echo "ERROR: Relay health check failed."
+              pm2 status
+              pm2 logs relay --lines 100 --nostream || true
+              exit 1
           fi
 
           # Save PM2 process list
