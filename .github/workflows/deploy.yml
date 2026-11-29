@@ -95,13 +95,17 @@ jobs:
             pm2 start npm --name relay -- start
           fi
 
+          # Wait for application initialization
+          echo "Waiting 60 seconds for Relay to initialize..."
+          sleep 60
+
           # Health check
           echo "Checking application health..."
 
           healthy=false
 
-          for attempt in {1..45}; do
-              echo "Health check attempt $attempt/45..."
+          for attempt in {1..20}; do
+              echo "Health check attempt $attempt/20..."
 
               if node --input-type=module -e '
                 try {
@@ -110,16 +114,12 @@ jobs:
                     { signal: AbortSignal.timeout(3000) }
                   );
 
-                  console.log("HTTP status:", response.status);
-
                   const result = await response.json();
-                  console.log("Health response:", result);
 
                   if (!response.ok || result.ok !== true) {
                     process.exit(1);
                   }
-                } catch (error) {
-                  console.error("Health check error:", error.message);
+                } catch {
                   process.exit(1);
                 }
               '; then
@@ -128,7 +128,9 @@ jobs:
                   break
               fi
 
-              sleep 2
+              if [ "$attempt" -lt 20 ]; then
+                  sleep 5
+              fi
           done
 
           if [ "$healthy" != true ]; then
