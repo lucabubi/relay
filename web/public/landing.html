@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion>
 <head>
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/consent.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Relay: what's your favourite song?</title>
@@ -241,7 +243,7 @@ main > .section--controls > .wrap > .app.ui { min-height: 460px; max-height: 720
 .section--controls .app .ui-toggles { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; height: auto; min-height: 0; }
 .section--controls .app .ui-toggles .ui-toggles__list { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .section--controls .app .ui-toggles .ui-tg { flex: 1 1 auto; min-height: 52px; }
-.section--controls .app .ctl-link { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; flex: none; padding: 12px 64px 12px 16px; border-top: 1px solid var(--u-line); background: var(--u-fill); }
+.section--controls .app .ctl-link { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; flex: none; padding: 12px 16px; border-top: 1px solid var(--u-line); background: var(--u-fill); }
 .section--controls .app .ctl-link__label { font-size: 13px; font-weight: 500; }
 .section--controls .app .ctl-link__url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.3 var(--font-mono); color: var(--u-soft); }
 .section--controls .app .ctl-link__action { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--u-ink); color: var(--u-bg); font-size: 13px; font-weight: 500; }
@@ -297,6 +299,7 @@ header.nav--split .nav__bar { display: grid; grid-template-columns: minmax(0, 1f
 header.nav--split:not(:has(.nav__links)) .nav__logo { grid-column: 1; grid-row: 1; justify-self: start; }
 header.nav--split .version-chip { grid-column: 2; grid-row: 1; justify-self: center; }
 header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; }
+@media (max-width: 1023px) { .footer .grid > .footer__brand { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -324,12 +327,12 @@ header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Relay: what's your favourite song?</h1>
-        <p class="hero__lead">Control it from a browser. Sign in with Discord, pick a server you own, and move Relay into a voice channel. Paste a YouTube, Spotify or direct audio link.</p>
+        <p class="hero__lead">Connect Discord, pick your server, and stream YouTube, SoundCloud, Bandicam or any audio links straight from your browser.</p>
         <div class="btn-row">
           <button class="btn btn--primary" type="button" data-auth-login>Log in with Discord</button>
-          <button class="btn btn--secondary" type="button" data-bot-invite>Invite the bot</button>
+          <a class="btn btn--secondary" href="/public">Browse public servers</a>
         </div>
-        <p class="hero__proof">Owners choose from 7 controls for every listener.</p>
+        <p class="hero__proof">Pass the aux to your listeners. Enable a public link and let everyone control the bot from a sleek web dashboard.</p>
       </div>
       <div class="hero__art span-6 start-7" role="img" aria-label="Relay's control board with a track playing, a queue and source buttons for YouTube, SoundCloud and Bandcamp">
         <div class="ly-piece ly-piece--main relay-win" aria-hidden="true">
@@ -506,14 +509,13 @@ header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end
     </div>
     <div class="closing__links">
       <div class="grid">
-        <div class="span-4 stack-4">
+        <div class="span-3 stack-4 footer__brand">
           <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
           <p class="footer__lede">Relay gives a Discord server one shared place to control audio.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Controls</h3><ul><li><a href="/app">Owner settings</a></li><li><a href="/app">Server setup</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Links</h3><ul><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li><li><a href="/public">Listener view</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/app">Open dashboard</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/terms.html">Terms of Service</a></li><li><a href="/privacy.html">Privacy Policy</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/cookies.html">Cookie Policy</a></li><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Relay made with ♥ by <a class="m-link m-link--bare" href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a></span>
@@ -574,13 +576,6 @@ header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end
 
   if (autoStartTarget) void beginAuth()
 
-  document.querySelectorAll('[data-bot-invite]').forEach((button) => {
-    loadAuth().then(async () => {
-      const response = await fetch('/api/auth/bot-invite').then((r) => r.json()).catch(() => ({ url: null }))
-      if (!response.url) { button.hidden = true; return }
-      button.addEventListener('click', () => window.open(response.url, '_blank', 'noopener'))
-    })
-  })
 })()
 </script>
 <script>

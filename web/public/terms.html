@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion data-tone="dark">
+<head>
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/consent.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terms of Service — Relay</title>
+<meta name="description" content="The rules for using Relay, a self-hosted Discord audio bot controlled from a web dashboard and a shared public console.">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Terms of Service — Relay">
+<meta property="og:description" content="The rules for using Relay, a self-hosted Discord audio bot controlled from a web dashboard and a shared public console.">
+<meta property="og:image" content="favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#161c1a">
+<meta name="application-name" content="Relay">
+<meta name="apple-mobile-web-app-title" content="Relay">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/legal.css">
+<script src="assets/project-version.js"></script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body>
+<!-- Plan: software. Deal: the landing palette and footer, a one-screen document index, then one long reading section;
+     no photograph: a legal document is the one page where the text itself is the subject. -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#legal-top">Skip to content</a>
+    <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+    <span class="version-chip mono" id="project-version"></span>
+    <div class="nav__actions"><a class="btn btn--primary" href="/app">Open dashboard</a></div>
+  </div>
+</header>
+<script>
+  (function () {
+    var chip = document.getElementById('project-version')
+    chip.textContent = window.RELAY_PROJECT_VERSION
+    chip.setAttribute('aria-label', 'Relay project version ' + window.RELAY_PROJECT_VERSION)
+  })()
+</script>
+<main id="legal-top" data-top tabindex="-1">
+  <section class="hero legal-hero" data-enter aria-labelledby="legal-h">
+    <div class="wrap">
+      <p class="t-label">Relay legal</p>
+      <h1 id="legal-h">Terms of Service</h1>
+      <p class="legal-hero__lead">The rules for using Relay, a self-hosted Discord audio bot controlled from a web dashboard and a shared public console.</p>
+      <div class="legal-meta"><span>Last updated 30 November 2026</span><span>Open-source project notice</span></div>
+      <nav class="legal-toc" aria-label="On this page">
+        <a href="#acceptance">1. Acceptance</a>
+        <a href="#definitions">2. Definitions</a>
+        <a href="#using">3. Using Relay and account eligibility</a>
+        <a href="#owner-controls">4. Owner controls and the public console</a>
+        <a href="#acceptable-use">5. Acceptable use</a>
+        <a href="#content">6. User content and license</a>
+        <a href="#privacy">7. Privacy and tracking reference</a>
+        <a href="#ip">8. Intellectual property and GNU GPL v3</a>
+        <a href="#third-parties">9. Third-party services and Discord disclaimer</a>
+        <a href="#no-payment">10. No payment</a>
+        <a href="#availability">11. Availability, changes, and termination</a>
+        <a href="#warranty">12. Warranty disclaimer</a>
+        <a href="#liability">13. Limitation of liability</a>
+        <a href="#indemnification">14. Indemnification</a>
+        <a href="#force-majeure">15. Force majeure</a>
+        <a href="#disputes">16. Dispute resolution, governing law, and venue</a>
+        <a href="#modification">17. Modification, severability, and entire agreement</a>
+        <a href="#contact">18. Contact</a>
+      </nav>
+    </div>
+  </section>
+  <section class="section legal-doc" aria-label="Terms of Service content">
+    <div class="wrap">
+      <article class="prose">
+        <h2 id="acceptance">1. Acceptance</h2>
+        <p>These Terms of Service (the “Terms”) govern your use of Relay, an open-source, self-hosted, web-controlled Discord audio bot maintained by the GitHub account <a href="https://github.com/lucabubi">lucabubi</a>. By accessing or using Relay at <code>/app</code>, at <code>/public</code>, or through any self-hosted instance, you agree to these Terms. If you do not agree to these Terms, do not use Relay. These Terms apply whether you run an instance yourself or use an instance operated by someone else. The Relay software is licensed under the GNU GPL v3, as described in section 8.</p>
+
+        <h2 id="definitions">2. Definitions</h2>
+        <ul>
+          <li><strong>Relay</strong> means the open-source Discord audio bot software maintained at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>.</li>
+          <li><strong>Maintainer</strong> means the GitHub account <code>lucabubi</code>, which maintains the Relay project.</li>
+          <li><strong>Instance</strong> means a deployment of Relay that you or another person hosts.</li>
+          <li><strong>Operator</strong> means the person who operates an Instance. A self-hosted Instance is operated by its owner.</li>
+          <li><strong>Owner</strong> means the owner of a Discord server (<code>guild.owner === true</code>) who signs in with Discord at <code>/app</code> and manages that server through Relay.</li>
+          <li><strong>Public link</strong> means the link an Owner copies from <code>/app</code> that provides access to the <code>/public</code> console.</li>
+          <li><strong>Public console</strong> means the <code>/public</code> interface that can be used through a Public link.</li>
+          <li><strong>Content</strong> means the direct links, search terms, and other input you submit for playback.</li>
+          <li><strong>Third-party services</strong> means Discord, YouTube, Spotify, direct-link hosts, yt-dlp, and other external services Relay can use to find or play audio.</li>
+          <li><strong>Policies</strong> means the <a href="/privacy.html">Privacy Policy</a> and the <a href="/cookies.html">Cookie Policy</a> referenced in section 7.</li>
+        </ul>
+
+        <h2 id="using">3. Using Relay and account eligibility</h2>
+        <p>Relay does not create accounts for you. To manage a Discord server in Relay, you sign in with Discord at <code>/app</code>. You must own that Discord server (<code>guild.owner === true</code>) to manage it.</p>
+        <p>Once signed in, you can move the bot into a voice channel; play audio from direct links, YouTube, Spotify, and yt-dlp sources; manage the queue and volume; choose the 7 shared controls; copy or regenerate the Public link; optionally list your server publicly; and set an optional password. Public listing is off by default. When credentials are absent, a demo mode is available.</p>
+        <p>Anyone with the Public link, and with the password if one is set, can use the <code>/public</code> console without signing in with Discord.</p>
+        <p>Relay applies these technical limits: search terms are rate-limited to 20 per minute per IP; password verification is limited to 8 attempts per 60 seconds; request bodies are limited to 32 KB; CORS is restricted to <code>CLIENT_URL</code>; and robots directives disallow <code>/api/</code>.</p>
+
+        <h2 id="owner-controls">4. Owner controls and the public console</h2>
+        <p>The <code>/public</code> console is shared. Anyone who has the Public link, and who supplies the password if you set one, can use every control you have enabled. Relay does not create separate accounts or per-person permissions for people using a Public link.</p>
+        <p>You are responsible for deciding which of the 7 shared controls to enable, whether to list your server publicly, whether to set a password, and how you distribute the Public link and password. If you share the link widely or enable powerful controls, other people can use those controls.</p>
+        <p>You can copy the Public link and regenerate its link key to replace an existing link. You can also change the password and the enabled controls. Passwords are hashed with scrypt on the server. Tokens are valid for 12 hours. Public listing is off by default. Treat the Public link and password as access credentials and distribute them accordingly.</p>
+
+        <h2 id="acceptable-use">5. Acceptable use</h2>
+        <p>You must not use Relay to:</p>
+        <ul>
+          <li>play, link to, or distribute Content that is illegal where you are or where it is played;</li>
+          <li>violate copyright, trademark, privacy, publicity, or other rights of others;</li>
+          <li>harass, threaten, stalk, or abuse other people;</li>
+          <li>spam a voice channel or server, or repeatedly play unwanted audio;</li>
+          <li>abuse or circumvent Relay’s controls, rate limits, password checks, robots directives, body limit, or CORS restrictions;</li>
+          <li>upload, distribute, or run malware or other harmful code;</li>
+          <li>attempt to gain unauthorized access to a server, an Instance, a Public console, a link key, or a password;</li>
+          <li>interfere with the operation of Relay, an Instance, Discord, or another person’s use of them; or</li>
+          <li>breach Discord’s terms or the terms of YouTube, Spotify, direct-link hosts, yt-dlp, or any other Third-party service.</li>
+        </ul>
+        <p>The Operator of an Instance may block access to that Instance or to a Public console for violations of these Terms.</p>
+
+        <h2 id="content">6. User content and license</h2>
+        <p>You decide what Relay plays. Content comes from URLs and search terms you submit and from third parties. You keep ownership of the URLs, search terms, and other input you submit.</p>
+        <p>You grant the Operator of the Instance you use a limited, non-exclusive, royalty-free license to receive, process, fetch, queue, transmit, and play that Content solely to operate Relay and the controls you enabled. Where the Maintainer operates that Instance, this license is granted to the Maintainer as well. This license ends when the Content is no longer needed to operate Relay, except for retention described in the <a href="/privacy.html">Privacy Policy</a>.</p>
+        <p>Relay does not host audio. Relay does not grant you any rights to copyrighted material. By submitting Content, you represent that you own it or have the rights and permissions needed to play it through Discord and the relevant Third-party services, and that doing so complies with these Terms.</p>
+
+        <h2 id="privacy">7. Privacy and tracking reference</h2>
+        <p>The <a href="/privacy.html">Privacy Policy</a> and the <a href="/cookies.html">Cookie Policy</a> are part of these Terms by reference. Read them before using Relay.</p>
+        <p>Relay holds state in memory, and that state resets on restart. Recent bandwidth totals and password hashes are persisted in a local SQLite database, and that database is gitignored. Pages may load Google Tag Manager container <code>GTM-T6KKSX63</code> only after you opt in through the cookie banner. See the Cookie Policy for details about tracking, and the Privacy Policy for how information is handled.</p>
+
+        <h2 id="ip">8. Intellectual property and GNU GPL v3</h2>
+        <p>Relay’s source code is open source and licensed under the <a href="https://github.com/lucabubi/relay">GNU General Public License version 3</a>. You may use, modify, and distribute the software in accordance with that license. The full license and the source code are available in the repository at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>. These Terms do not replace or override the GNU GPL v3.</p>
+        <p>These Terms grant you no rights in the trademarks, logos, or brands of the Maintainer or any third party. You may not suggest that the Maintainer endorses your Instance, your server, or your use of Relay.</p>
+
+        <h2 id="third-parties">9. Third-party services and Discord disclaimer</h2>
+        <p>Audio is obtained from user-submitted URLs and search terms and from third parties, including YouTube, Spotify, direct links, and yt-dlp sources. Those services have their own terms, and your use of them through Relay is subject to those terms.</p>
+        <p>Relay is not affiliated with or endorsed by Discord Inc. Discord, YouTube, Spotify, and other names and logos belong to their respective owners. Relay does not control Third-party services and is not responsible for their availability, content, accuracy, or changes. If a Third-party service blocks, changes, or removes content, Relay may be unable to play it.</p>
+
+        <h2 id="no-payment">10. No payment</h2>
+        <p>Relay does not create accounts, does not charge fees, and has no subscriptions, billing, or refunds. There is nothing to purchase, cancel, or refund. You do not pay the Maintainer for Relay, so no fee disputes or refund claims arise under these Terms.</p>
+
+        <h2 id="availability">11. Availability, changes, and termination</h2>
+        <p>No uptime guarantee is given. Relay is self-hosted: each Instance is operated by its owner, not by a central service controlled by the Maintainer. An Instance may be unavailable, change, or stop at any time. State held in memory resets on restart, and recent bandwidth totals and password hashes are stored in a local SQLite database that is gitignored.</p>
+        <p>You may stop using Relay at any time, disable a Public console by regenerating the link key, remove public listing, or change the shared controls. The Operator of an Instance may suspend or block access to that Instance or a Public console at any time, including for conduct that violates these Terms. The Maintainer may modify, suspend, or discontinue the Relay software or the project repository at any time.</p>
+        <p>When your use of Relay ends, the license granted to you in section 6 ends. Sections that by their nature should continue after termination, including ownership, warranty disclaimers, liability limits, indemnification, and dispute terms, survive termination.</p>
+
+        <h2 id="warranty">12. Warranty disclaimer</h2>
+        <p>Relay is provided “as is” and “as available,” without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, title, and non-infringement.</p>
+        <p>The Maintainer does not warrant that Relay will meet your requirements; be uninterrupted, timely, secure, or error-free; play any particular source; preserve state across a restart; or provide Content that is accurate, lawful for your use, or free of third-party claims. You use Relay at your own risk.</p>
+        <p>Some jurisdictions do not allow the exclusion of certain warranties, so parts of this section may not apply to you.</p>
+
+        <h2 id="liability">13. Limitation of liability</h2>
+        <p>To the maximum extent permitted by law, the Maintainer is not liable for any indirect, incidental, special, consequential, exemplary, or punitive damages, or for loss of profits, data, use, goodwill, audio, or other intangible losses, arising out of or relating to Relay or these Terms, even if advised of the possibility of such damages.</p>
+        <p>The Maintainer’s total aggregate liability for all claims arising out of or relating to Relay or these Terms will not exceed the greater of: (a) the amounts you paid to the Maintainer in the twelve (12) months before the claim arose; or (b) one hundred dollars ($100). Because Relay does not charge fees, if you paid nothing, the cap is $100. This cap applies to all causes of action in the aggregate, including breach of contract, breach of warranty, negligence, strict liability, and other torts.</p>
+        <p>Nothing in these Terms excludes or limits liability that cannot lawfully be excluded or limited. In jurisdictions that do not allow the exclusion or limitation of incidental or consequential damages, or a monetary cap below a minimum, these exclusions and limits apply only to the greatest extent permitted by law, and your non-waivable rights remain intact.</p>
+
+        <h2 id="indemnification">14. Indemnification</h2>
+        <p>You agree to indemnify, defend, and hold harmless the Maintainer from and against claims, liabilities, damages, losses, costs, and reasonable expenses, including reasonable costs of defense, arising out of or relating to:</p>
+        <ul>
+          <li>your use of Relay;</li>
+          <li>your breach of these Terms;</li>
+          <li>Content you submit or play;</li>
+          <li>your violation of third-party rights;</li>
+          <li>your breach of Discord’s terms or the terms of another Third-party service; or</li>
+          <li>a dispute between you and another person arising from your use of a Public console.</li>
+        </ul>
+        <p>The Maintainer may assume control of the defense of any claim covered by this section, and you agree to cooperate with that defense. You may not settle such a claim without the Maintainer’s consent.</p>
+
+        <h2 id="force-majeure">15. Force majeure</h2>
+        <p>The Maintainer is not liable for any failure or delay caused by events beyond reasonable control, including natural disasters, fires, floods, epidemics or pandemics, war, civil unrest, government action, labor disputes, power or internet failures, third-party service outages, cyberattacks, and failures of Discord, YouTube, Spotify, direct-link hosts, or yt-dlp. Obligations are suspended for the duration of such an event. Playback also depends on your own connection and the services you use.</p>
+
+        <h2 id="disputes">16. Dispute resolution, governing law, and venue</h2>
+        <p>Before starting any formal proceeding, raise the issue by opening an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a> and try to resolve it informally. This step does not require you to waive any right that cannot lawfully be waived.</p>
+        <p>No fixed jurisdiction has been designated for these Terms, and these Terms create no exclusive venue. The mandatory consumer protection and data protection laws of the country where you live continue to apply to you. Nothing in these Terms limits rights you have under those laws, and you do not waive non-waivable rights by agreeing to this section. If a dispute cannot be resolved informally, it may be brought in a court that has jurisdiction under applicable law; these Terms do not choose a different forum for you.</p>
+
+        <h2 id="modification">17. Modification, severability, and entire agreement</h2>
+        <p>The Maintainer may update these Terms from time to time. Updates are posted in the repository at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>, and the “Last updated” date at the top of these Terms will be changed. Your continued use of Relay after an update takes effect means you accept the updated Terms. If you do not agree to an update, stop using Relay.</p>
+        <p>If any provision of these Terms is held invalid or unenforceable, it will be applied to the maximum extent permitted and the remaining provisions will stay in force. Failure to enforce a provision is not a waiver of it.</p>
+        <p>These Terms, together with the Privacy Policy and the Cookie Policy, are the entire agreement between you and the Maintainer about Relay and replace any earlier understanding about Relay.</p>
+
+        <h2 id="contact">18. Contact</h2>
+        <p>Relay is maintained by GitHub account <code>lucabubi</code>. The repository is <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>. For questions about these Terms, to report a problem, or to raise a dispute, open an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>.</p>
+        <p>No company, postal address, or email address is provided for legal notices. That issue tracker is the project’s contact channel.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="footer closing closing--short footer--dark ground-inverse" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">One shared board for the whole server.</h2><p>Pick a server you own, then share one link with everyone listening.</p></div>
+      <a class="btn btn--primary" href="/app">Open dashboard</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-3 stack-4 footer__brand">
+          <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+          <p class="footer__lede">Relay gives a Discord server one shared place to control audio.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/terms.html" aria-current="page">Terms of Service</a></li><li><a href="/privacy.html">Privacy Policy</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/cookies.html">Cookie Policy</a></li><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Relay made with ♥ by <a class="m-link m-link--bare" href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a></span>
+        <span>This software is not affiliated with or endorsed by Discord Inc.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script>
+(() => {
+  const main = document.querySelector('[data-top]')
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let frame = 0
+  const cancel = () => { if (!frame) return; cancelAnimationFrame(frame); frame = 0 }
+  const finish = () => { frame = 0; main?.focus({ preventScroll: true }) }
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+  const scrollToTop = (event) => {
+    event.preventDefault()
+    cancel()
+    const from = window.scrollY
+    if (reduce.matches || from === 0) { window.scrollTo(0, 0); finish(); return }
+    const duration = Math.min(900, 280 + from * 0.45)
+    const started = performance.now()
+    const step = (now) => {
+      const progress = Math.min(1, (now - started) / duration)
+      window.scrollTo(0, Math.round(from * (1 - easeOut(progress))))
+      if (progress < 1) frame = requestAnimationFrame(step)
+      else finish()
+    }
+    frame = requestAnimationFrame(step)
+  }
+  document.querySelectorAll('[data-back-to-top]').forEach((button) => button.addEventListener('click', scrollToTop))
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, cancel, { passive: true })
+})()
+</script>
+</body>
+</html>

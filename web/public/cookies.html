@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion data-tone="dark">
+<head>
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/consent.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cookie Policy — Relay</title>
+<meta name="description" content="Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cookie Policy — Relay">
+<meta property="og:description" content="Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.">
+<meta property="og:image" content="favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#161c1a">
+<meta name="application-name" content="Relay">
+<meta name="apple-mobile-web-app-title" content="Relay">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/legal.css">
+<script src="assets/project-version.js"></script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body>
+<!-- Plan: software. Deal: the landing palette and footer, a one-screen document index, then one long reading section;
+     no photograph: a legal document is the one page where the text itself is the subject. -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#legal-top">Skip to content</a>
+    <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+    <span class="version-chip mono" id="project-version"></span>
+    <div class="nav__actions"><a class="btn btn--primary" href="/app">Open dashboard</a></div>
+  </div>
+</header>
+<script>
+  (function () {
+    var chip = document.getElementById('project-version')
+    chip.textContent = window.RELAY_PROJECT_VERSION
+    chip.setAttribute('aria-label', 'Relay project version ' + window.RELAY_PROJECT_VERSION)
+  })()
+</script>
+<main id="legal-top" data-top tabindex="-1">
+  <section class="hero legal-hero" data-enter aria-labelledby="legal-h">
+    <div class="wrap">
+      <p class="t-label">Relay legal</p>
+      <h1 id="legal-h">Cookie Policy</h1>
+      <p class="legal-hero__lead">Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.</p>
+      <div class="legal-meta"><span>Last updated 30 November 2026</span><span>Open-source project notice</span></div>
+      <nav class="legal-toc" aria-label="On this page">
+        <a href="#what-cookies">What cookies are</a>
+        <a href="#about-relay">About Relay</a>
+        <a href="#stores">What Relay stores in your browser</a>
+        <a href="#gtm-consent">Google Tag Manager and consent</a>
+        <a href="#other">Other technologies</a>
+        <a href="#advertising">Advertising and sale of information</a>
+        <a href="#choices">Your choices</a>
+        <a href="#changes">Changes</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </section>
+  <section class="section legal-doc" aria-label="Cookie Policy content">
+    <div class="wrap">
+      <article class="prose">
+        <h2 id="what-cookies">What cookies are</h2>
+        <p>A cookie is a small text file that a site stores in your browser. Cookies can keep you signed in, remember your settings, or help a site operator understand how the site is used. Related technologies do the same kind of job: <code>sessionStorage</code>, <code>localStorage</code>, service worker caches, and tags loaded by third-party containers. This policy covers all of them as they are used by Relay.</p>
+
+        <h2 id="about-relay">About Relay</h2>
+        <p>Relay is an open-source, self-hosted Discord audio bot maintained by GitHub user <a href="https://github.com/lucabubi">lucabubi</a>. The source code is at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>. Because Relay is self-hosted, the operator of the instance you use controls how it is deployed, including the tag configuration described below.</p>
+        <p>This policy explains storage only. For how personal data is handled more broadly, see the <a href="/privacy.html">Privacy Policy</a>.</p>
+
+        <h2 id="stores">What Relay stores in your browser</h2>
+        <p>Relay’s app code sets only one first-party cookie. Everything else listed here is either browser storage, a cache, or a request to another service.</p>
+        <div class="legal-table-wrap">
+          <table class="legal-table">
+            <caption>Cookies, storage, and external requests</caption>
+            <thead><tr><th>Name / type</th><th>Provider</th><th>Purpose</th><th>Strictly necessary?</th><th>Duration</th><th>How to control</th></tr></thead>
+            <tbody>
+              <tr><td><code>relay_session</code> — first-party cookie</td><td>Relay (your self-hosted instance)</td><td>A signed JWT that keeps you signed in. It contains your Discord user id, username, discriminator, avatar, and Discord access token. Attributes: <code>httpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> in production, <code>Path=/</code>.</td><td>Yes — required for sign-in.</td><td>7 days (<code>maxAge</code>); cleared on logout.</td><td>Block or delete cookies in your browser. Blocking this cookie prevents sign-in. Log out to clear it early.</td></tr>
+              <tr><td><code>relay.public.access.&lt;guildId&gt;.&lt;key&gt;</code>: <code>sessionStorage</code> (browser storage)</td><td>Relay (your self-hosted instance)</td><td>A server-issued public access token stored after password verification. It is sent in the <code>x-relay-pass</code> header and in the socket <code>pass</code> value. The token is stored as a SHA-256 hash in server memory.</td><td>No: used only for password-protected public access.</td><td>Server-side TTL of 12 hours. In your browser, until the session or tab data is closed or you clear it manually.</td><td>Close the browser session or clear site data / <code>sessionStorage</code>. Logging out also ends access.</td></tr>
+              <tr><td><code>relay-access-open</code>: <code>localStorage</code> (browser storage)</td><td>Relay (your self-hosted instance)</td><td>Stores only whether the owner settings panel is expanded.</td><td>No: a UI preference.</td><td>Persists until you clear it.</td><td>Clear <code>localStorage</code> or site data in your browser.</td></tr>
+              <tr><td><code>relay.consent.v1</code>: <code>localStorage</code></td><td>Relay (your self-hosted instance)</td><td>Stores your category choices, the policy version and the save time so the banner does not reappear on every page. It is necessary to remember your consent.</td><td>Yes: consent record.</td><td>Persists until you change it in Cookie settings or clear <code>localStorage</code>.</td><td>Open Cookie settings to change the choice, or clear <code>localStorage</code> in your browser.</td></tr>
+              <tr><td>Service worker cache: Cache Storage (browser storage)</td><td>Relay (your self-hosted instance)</td><td>Caches icons and the favicon only. It never caches navigations, <code>/api/</code> requests, or <code>/socket.io/</code> requests.</td><td>No: performance only.</td><td>Until the cache is updated or the service worker is uninstalled.</td><td>Unregister the service worker or clear site data in your browser.</td></tr>
+              <tr><td>Google Tag Manager <code>GTM-T6KKSX63</code>: container-loaded cookies and tags</td><td>Google, through tags configured in the container</td><td>The container is requested from <code>https://www.googletagmanager.com/gtm.js?id=GTM-T6KKSX63</code> only after you enable Analytics &amp; measurement or Marketing &amp; personalisation in the cookie banner. Before a choice is saved, the page initializes <code>dataLayer</code> with consent denied and sends no request to the container. Tags configured in the container may set or read cookies and process technical data such as IP address, user agent, and page URL. Relay’s app code does not configure a Google Analytics tag.</td><td>No: non-essential.</td><td>Set by the tags in the container; Google’s policies apply.</td><td>Change categories in Cookie settings, or use browser cookie settings, Google opt-out resources, and the GTM container configuration maintained by the operator.</td></tr>
+              <tr><td>Google Fonts — external requests; Relay sets no cookie for these</td><td>Google (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>)</td><td>Loads fonts on the landing page and the SPA shell. Request metadata may be processed under Google’s policies.</td><td>No.</td><td>Per request; no fixed duration in Relay.</td><td>Browser settings, or block those domains.</td></tr>
+              <tr><td>Discord CDN icons — external requests; Relay sets no cookie for these</td><td>Discord (<code>cdn.discordapp.com</code>)</td><td>Loads icons. Request metadata may be processed under Discord’s policies.</td><td>No.</td><td>Per request.</td><td>Browser settings, or block that domain.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="gtm-consent">Google Tag Manager and consent</h2>
+        <p>Relay requests Google Tag Manager container <code>GTM-T6KKSX63</code> from <code>https://www.googletagmanager.com/gtm.js?id=GTM-T6KKSX63</code> only after you enable Analytics &amp; measurement or Marketing &amp; personalisation in the cookie banner. Before a choice is saved, the page initializes <code>dataLayer</code> with Google Consent Mode defaults set to denied and makes no request to Google Tag Manager. Relay’s app code does not configure a Google Analytics tag.</p>
+        <p>Tags configured in the container may set or read cookies and process technical data such as IP address, user agent and page URL. Google’s own policies apply to that processing; see the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</p>
+        <p>For visitors in the EU, UK and EEA, non-essential cookies and tags require prior consent. Relay’s banner offers Accept all, Reject non-essential and category-level choices. Optional categories start unchecked; rejecting them leaves the container unloaded.</p>
+        <p class="legal-note"><strong>Operator warning:</strong> configure consent before adding any non-essential tags to the GTM container. The app code does not gate tags on consent, so adding non-essential tags without a consent mechanism can cause those cookies to be set before consent is given in the EU, UK and EEA.</p>
+
+        <h2 id="other">Other technologies</h2>
+        <p>Spotify oEmbed, YouTube and yt-dlp are used as server-side source resolvers. They are not browser cookies and are not set in your browser by Relay’s app code.</p>
+
+        <h2 id="advertising">Advertising and sale of information</h2>
+        <p>Relay’s app code does not use cookies for advertising. Relay’s app code does not sell personal information.</p>
+
+        <h2 id="choices">Your choices</h2>
+        <ul>
+          <li>Block or delete cookies in your browser settings. Blocking <code>relay_session</code> prevents sign-in.</li>
+          <li>Clear <code>sessionStorage</code> or log out to end password-protected public access.</li>
+          <li>Clear <code>localStorage</code> to reset the owner settings panel preference and the saved cookie choice.</li>
+          <li>Unregister the service worker or clear site data to remove cached icons and the favicon.</li>
+          <li>Open Cookie settings in the bottom corner to review or change your consent at any time. Changing from allowed to denied reloads the page so the container is no longer requested.</li>
+          <li>Use your browser or site controls for Google cookies and Google opt-out resources, described in the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</li>
+          <li>Ask questions by opening an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>.</li>
+        </ul>
+
+        <h2 id="changes">Changes</h2>
+        <p>We may update this Cookie Policy when Relay’s storage or tag configuration changes. The current version was last updated on 30 November 2026. Updates will be posted on the legal pages with a new “Last updated” date.</p>
+
+        <h2 id="contact">Contact</h2>
+        <p>Relay is maintained by GitHub user <code>lucabubi</code>. For questions about this Cookie Policy, or about cookies and storage used by Relay, open an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>. The source code is available at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>. For the wider privacy policy, see the <a href="/privacy.html">Privacy Policy</a>.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="footer closing closing--short footer--dark ground-inverse" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">One shared board for the whole server.</h2><p>Pick a server you own, then share one link with everyone listening.</p></div>
+      <a class="btn btn--primary" href="/app">Open dashboard</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-3 stack-4 footer__brand">
+          <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+          <p class="footer__lede">Relay gives a Discord server one shared place to control audio.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/terms.html">Terms of Service</a></li><li><a href="/privacy.html">Privacy Policy</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/cookies.html" aria-current="page">Cookie Policy</a></li><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Relay made with ♥ by <a class="m-link m-link--bare" href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a></span>
+        <span>This software is not affiliated with or endorsed by Discord Inc.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script>
+(() => {
+  const main = document.querySelector('[data-top]')
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let frame = 0
+  const cancel = () => { if (!frame) return; cancelAnimationFrame(frame); frame = 0 }
+  const finish = () => { frame = 0; main?.focus({ preventScroll: true }) }
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+  const scrollToTop = (event) => {
+    event.preventDefault()
+    cancel()
+    const from = window.scrollY
+    if (reduce.matches || from === 0) { window.scrollTo(0, 0); finish(); return }
+    const duration = Math.min(900, 280 + from * 0.45)
+    const started = performance.now()
+    const step = (now) => {
+      const progress = Math.min(1, (now - started) / duration)
+      window.scrollTo(0, Math.round(from * (1 - easeOut(progress))))
+      if (progress < 1) frame = requestAnimationFrame(step)
+      else finish()
+    }
+    frame = requestAnimationFrame(step)
+  }
+  document.querySelectorAll('[data-back-to-top]').forEach((button) => button.addEventListener('click', scrollToTop))
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, cancel, { passive: true })
+})()
+</script>
+</body>
+</html>

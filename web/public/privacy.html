@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion data-tone="dark">
+<head>
+<link rel="stylesheet" href="/assets/consent.css">
+<script src="/assets/consent.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy Policy — Relay</title>
+<meta name="description" content="What Relay stores, why it stores it, who receives it, and the choices you have.">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privacy Policy — Relay">
+<meta property="og:description" content="What Relay stores, why it stores it, who receives it, and the choices you have.">
+<meta property="og:image" content="favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#161c1a">
+<meta name="application-name" content="Relay">
+<meta name="apple-mobile-web-app-title" content="Relay">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/legal.css">
+<script src="assets/project-version.js"></script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+</head>
+<body>
+<!-- Plan: software. Deal: the landing palette and footer, a one-screen document index, then one long reading section;
+     no photograph: a legal document is the one page where the text itself is the subject. -->
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#legal-top">Skip to content</a>
+    <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+    <span class="version-chip mono" id="project-version"></span>
+    <div class="nav__actions"><a class="btn btn--primary" href="/app">Open dashboard</a></div>
+  </div>
+</header>
+<script>
+  (function () {
+    var chip = document.getElementById('project-version')
+    chip.textContent = window.RELAY_PROJECT_VERSION
+    chip.setAttribute('aria-label', 'Relay project version ' + window.RELAY_PROJECT_VERSION)
+  })()
+</script>
+<main id="legal-top" data-top tabindex="-1">
+  <section class="hero legal-hero" data-enter aria-labelledby="legal-h">
+    <div class="wrap">
+      <p class="t-label">Relay legal</p>
+      <h1 id="legal-h">Privacy Policy</h1>
+      <p class="legal-hero__lead">What Relay stores, why it stores it, who receives it, and the choices you have.</p>
+      <div class="legal-meta"><span>Last updated 30 November 2026</span><span>Open-source project notice</span></div>
+      <nav class="legal-toc" aria-label="On this page">
+        <a href="#controller">Introduction and controller</a>
+        <a href="#collect">What we collect</a>
+        <a href="#how">How we collect it</a>
+        <a href="#why">Why and legal bases</a>
+        <a href="#recipients">Who receives data</a>
+        <a href="#cookies">Cookies and similar storage</a>
+        <a href="#retention">Retention</a>
+        <a href="#security">Security</a>
+        <a href="#rights">Your rights</a>
+        <a href="#children">Children</a>
+        <a href="#transfers">International transfers</a>
+        <a href="#changes">Changes</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </section>
+  <section class="section legal-doc" aria-label="Privacy Policy content">
+    <div class="wrap">
+      <article class="prose">
+        <h2 id="controller">Introduction and controller</h2>
+        <p>Relay is an open-source, self-hosted web-controlled Discord audio bot distributed under GNU GPL v3 and maintained by the GitHub account <a href="https://github.com/lucabubi">lucabubi</a>. The source and project information are at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>.</p>
+        <p>Relay can be run by different people on different instances. The person or organization running the instance you use controls that instance and its data, including its database. The Relay project maintains the code; no company, email address, postal address, data protection officer, or fixed jurisdiction is provided for Relay.</p>
+        <p>This policy covers the Relay interfaces: the owner dashboard at <code>/app</code>, which uses Discord OAuth login; the public console at <code>/public</code>, which does not use Discord login and is accessed by shared link and optional password; and the static landing page at <code>/landing.html</code>.</p>
+
+        <h2 id="collect">What we collect</h2>
+        <div class="legal-table-wrap">
+          <table class="legal-table">
+            <caption>Data handled by Relay</caption>
+            <thead><tr><th>Data</th><th>Examples</th><th>Purpose</th><th>Legal basis</th><th>Retention</th></tr></thead>
+            <tbody>
+              <tr><td>Discord owner identity and session</td><td>User ID, username, discriminator, avatar, Discord access token, OAuth scopes <code>identify guilds</code></td><td>Owner login in <code>/app</code> and authorization to manage the bot</td><td>Legitimate interests in secure owner access and providing the dashboard you requested</td><td>The access token is stored inside a signed JWT in the httpOnly cookie <code>relay_session</code>. The cookie uses <code>SameSite=Lax</code>, is <code>Secure</code> in production, has a 7-day max age, and is cleared on logout. No email is collected.</td></tr>
+              <tr><td>Discord guild and voice data</td><td>Guild ID, name, icon, permissions, approximate member count, <code>botPresent</code>; voice channels and listeners from the Discord gateway</td><td>Show and manage servers. Only guilds where the user has <code>owner=true</code> are manageable.</td><td>Legitimate interests in operating the bot and carrying out owner controls</td><td>Held as runtime state per guild and resets on restart. Icons are loaded from <code>cdn.discordapp.com</code>.</td></tr>
+              <tr><td>Public console and playback state</td><td>Public link key, 7 control switches, public listing flag, voice channel, playback state, current track metadata (title, author, artwork, duration, source, requested link), queue, volume/mute, position, password hash, SHA-256 hashes of 12-hour public access tokens</td><td>Operate the public console, playback, listing, and access controls</td><td>Legitimate interests in carrying out the owner’s settings and operating public access</td><td>Held in memory per guild and resets on restart. The public key is never included in state broadcasts; the public listing endpoint returns the key only for listed servers.</td></tr>
+              <tr><td>Public access token in your browser</td><td>Server-issued public access token with a 12-hour TTL, stored after password verification under <code>sessionStorage</code> key pattern <code>relay.public.access.&lt;guildId&gt;.&lt;key&gt;</code></td><td>Keep the public console authorized without Discord login. The token is sent via header and socket.</td><td>Legitimate interests in session security and controlled public access</td><td>The token is valid for 12 hours. Relay keeps SHA-256 hashes of these tokens in runtime state, which resets on restart.</td></tr>
+              <tr><td>Public console password data</td><td>Guild ID, salt, scrypt hash, version in the <code>guild_passwords</code> table</td><td>Verify an optional password for the public console</td><td>Legitimate interests in protecting access to controls</td><td>Persisted in the gitignored <code>data/relay.sqlite</code> database. Plaintext passwords are never stored. No automatic deletion period is defined in the code.</td></tr>
+              <tr><td>Bandwidth history</td><td>Guild ID, UTC day, bytes in the <code>bandwidth_daily</code> table</td><td>Show bandwidth history in the owner dashboard</td><td>Legitimate interests in operating and monitoring the service</td><td>Persisted in <code>data/relay.sqlite</code>. The dashboard shows 7 days of history. The code does not define automatic deletion of older rows.</td></tr>
+              <tr><td>Search terms and audio sources</td><td>Search terms of 2–120 characters; YouTube search/yt-dlp queries; Spotify public oEmbed links; user-provided direct audio URLs; current requested link and track metadata</td><td>Resolve and play requested audio</td><td>Legitimate interests in providing playback you request</td><td>Search terms are forwarded to YouTube search/yt-dlp and are not part of the SQLite tables described above. No email or account is collected with search. Current requested link and track metadata are held in runtime state and reset on restart.</td></tr>
+              <tr><td>Technical and security data</td><td>IP address used for rate limits, request metadata, GTM-related technical data such as IP address, user agent, and page URL</td><td>Rate limiting, abuse prevention, serving pages, and configured tags</td><td>Legitimate interests in security and operation; consent for non-essential tags where required</td><td>Used as needed to enforce limits and serve requests. GTM-related retention depends on Google and the tags configured in the container.</td></tr>
+              <tr><td>Browser storage and cached assets</td><td><code>localStorage</code> key <code>relay-access-open</code>; service worker cache for icons and favicon only</td><td>Remember whether the owner settings panel is expanded and load interface assets</td><td>Legitimate interests in basic interface operation</td><td>Browser storage remains under your browser controls. The service worker never caches navigations, <code>/api/</code>, or <code>/socket.io/</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="how">How we collect it</h2>
+        <ul>
+          <li>When you sign in to <code>/app</code>, Discord OAuth provides your Discord user ID, username, discriminator, avatar, and access token after you approve the requested scopes <code>identify guilds</code>. Relay does not request your email.</li>
+          <li>Relay reads Discord guild data through Discord’s API and gateway, including guild ID, name, icon, permissions, approximate member count, <code>botPresent</code>, voice channels, and listeners. Only servers where you are the owner are manageable.</li>
+          <li>When you use the public console at <code>/public</code>, you do not sign in with Discord. Access is through a shared link and, if the owner enabled one, an optional password. After password verification, your browser stores a server-issued public access token in <code>sessionStorage</code>.</li>
+          <li>When you search for audio, Relay accepts search terms of 2–120 characters, rate-limits them to 20 per minute per IP, and forwards them to YouTube search/yt-dlp to resolve audio. Search does not collect an email or account.</li>
+          <li>Relay uses Spotify’s public oEmbed for Spotify links, resolves audio through YouTube/yt-dlp, and requests user-provided direct audio URLs when you supply them.</li>
+          <li>Your browser loads icons from Discord’s CDN, fonts from Google Fonts, and the Google Tag Manager container from Google. The service worker caches only icons and the favicon.</li>
+          <li>Relay stores persistent bandwidth and password records in the gitignored SQLite file <code>data/relay.sqlite</code>.</li>
+        </ul>
+
+        <h2 id="why">Why and legal bases</h2>
+        <p>We process this data to run Relay: to authenticate owners, show manageable Discord servers, control playback, operate voice-channel features, protect the public console, store public-password verification data, show bandwidth history, resolve requested audio, and apply rate limits and security controls.</p>
+        <p>We rely on legitimate interests to operate and secure a self-hosted Discord audio bot, to prevent abuse, and to carry out controls requested by the server owner. We rely on consent for non-essential tags where consent is required, including non-essential tags that may be configured in Google Tag Manager in the EU, UK, or EEA. Optional public links, passwords, and sharing choices are controlled by the owner.</p>
+        <p>The app code does not sell personal information and does not configure a Google Analytics tag. A consent banner controls whether Google Tag Manager is loaded at all; additional tags remain under the container configuration maintained by the instance operator.</p>
+
+        <h2 id="recipients">Who receives data</h2>
+        <div class="legal-table-wrap">
+          <table class="legal-table">
+            <caption>Recipients and their role</caption>
+            <thead><tr><th>Recipient</th><th>What is involved</th><th>Privacy information</th></tr></thead>
+            <tbody>
+              <tr><td>Discord</td><td>OAuth login, Discord API, Discord gateway, and icons from <code>cdn.discordapp.com</code>. Discord is involved in profile data, guild data, voice channels, listeners, and the OAuth token flow.</td><td><a href="https://discord.com/privacy">Discord Privacy Policy</a></td></tr>
+              <tr><td>Google Fonts</td><td>Fonts are loaded from <code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>. Technical request data may be received by Google when fonts load.</td><td><a href="https://policies.google.com/privacy">Google Privacy Policy</a></td></tr>
+              <tr><td>Google Tag Manager</td><td>Container <code>GTM-T6KKSX63</code> is loaded from <code>googletagmanager.com</code> with a <code>dataLayer</code> <code>js</code> event. It may process technical data such as IP address, user agent, and page URL, and can load tags configured in the container. Those tags may set or read cookies.</td><td><a href="https://policies.google.com/privacy">Google Privacy Policy</a></td></tr>
+              <tr><td>YouTube and yt-dlp</td><td>Search terms of 2–120 characters are forwarded to YouTube search/yt-dlp to resolve audio. No email or account is sent by Relay with the search.</td><td><a href="https://policies.google.com/privacy">Google Privacy Policy</a>; <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp project</a></td></tr>
+              <tr><td>Spotify</td><td>Spotify public oEmbed is used for Spotify links.</td><td><a href="https://www.spotify.com/legal/privacy-policy/">Spotify Privacy Policy</a></td></tr>
+              <tr><td>User-provided direct audio URLs</td><td>Relay requests the audio URLs you provide. The recipient depends on the URL you supplied.</td><td>Privacy information depends on the provider of that URL.</td></tr>
+              <tr><td>Instance operator or host</td><td>Relay is self-hosted by whoever runs the instance. The database location is set by the instance operator.</td><td>Privacy information depends on the operator of that instance.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="cookies">Cookies and similar storage</h2>
+        <p>For a full cookie breakdown, see the <a href="/cookies.html">Cookie Policy</a>.</p>
+        <ul>
+          <li><strong><code>relay_session</code>:</strong> an httpOnly cookie containing a signed JWT with the Discord access token. It uses <code>SameSite=Lax</code>, is <code>Secure</code> in production, has a 7-day max age, and is cleared on logout.</li>
+          <li><strong>Public access token in <code>sessionStorage</code>:</strong> after password verification, the public console stores a server-issued token with a 12-hour TTL under <code>relay.public.access.&lt;guildId&gt;.&lt;key&gt;</code>. It is sent via header and socket.</li>
+          <li><strong>Owner panel preference in <code>localStorage</code>:</strong> <code>relay-access-open</code> stores only whether the owner settings panel is expanded.</li>
+          <li><strong>Service worker cache:</strong> caches icons and the favicon only. It never caches navigations, <code>/api/</code>, or <code>/socket.io/</code>.</li>
+          <li><strong>Google Tag Manager:</strong> container <code>GTM-T6KKSX63</code> is loaded from <code>googletagmanager.com</code> with a <code>dataLayer</code> <code>js</code> event. Depending on tags configured in the container, Google and those tags may process technical data such as IP address, user agent, and page URL, and may set or read cookies. The app code does not configure a Google Analytics tag and does not include a consent banner.</li>
+        </ul>
+        <p class="legal-note">In the EU, UK, and EEA, consent is required for non-essential tags. Because the app code does not include a consent banner, the present controls are your browser controls and the configuration of the Google Tag Manager container by the instance operator.</p>
+
+        <h2 id="retention">Retention</h2>
+        <ul>
+          <li>The owner session cookie has a 7-day max age and is cleared on logout.</li>
+          <li>Runtime guild state resets on restart. This includes public console settings, playback state, track metadata, queue, volume/mute, position, password hash, and SHA-256 hashes of 12-hour public access tokens.</li>
+          <li>Public access tokens have a 12-hour TTL.</li>
+          <li><code>data/relay.sqlite</code> stores bandwidth rows in <code>bandwidth_daily</code> and password verification data in <code>guild_passwords</code>. The dashboard shows 7 days of bandwidth history, but the code does not define automatic deletion of older rows.</li>
+          <li>Plaintext passwords are never stored.</li>
+          <li>Browser storage and caches remain under your browser’s controls.</li>
+          <li>Third-party retention is governed by each third party’s policies and, for GTM, by the tags configured in the container.</li>
+        </ul>
+
+        <h2 id="security">Security</h2>
+        <ul>
+          <li>Only Discord guilds where the user has <code>owner=true</code> are manageable.</li>
+          <li>The Discord access token is stored inside a signed JWT in the httpOnly <code>relay_session</code> cookie, with <code>SameSite=Lax</code> and <code>Secure</code> in production.</li>
+          <li>Public console passwords are stored as salted scrypt hashes with a version; plaintext passwords are never stored.</li>
+          <li>SHA-256 hashes of 12-hour public access tokens are used in runtime state. The public key is never included in state broadcasts, and the public listing endpoint returns the key only for listed servers.</li>
+          <li>Search terms are limited to 2–120 characters and rate-limited to 20 per minute per IP.</li>
+          <li>Password verification is rate-limited to 8 attempts per 60 seconds, followed by a 60-second block.</li>
+          <li>Request bodies are limited to 32 KB.</li>
+          <li>CORS is restricted to <code>CLIENT_URL</code>.</li>
+          <li><code>robots.txt</code> disallows <code>/api/</code>.</li>
+        </ul>
+
+        <h2 id="rights">Your rights</h2>
+        <p>If GDPR or UK GDPR applies to you, you may have the right to access your personal data, correct it, erase it, restrict processing, receive it in a portable form, object to processing, withdraw consent where processing relies on consent, and complain to a supervisory authority. Withdrawing consent does not affect processing that was lawful before withdrawal.</p>
+        <p>If CCPA/CPRA applies to you, the categories collected are: Discord identity and session data; guild and voice data; public console access data; password verification data; bandwidth records; search terms and audio sources; and technical and browser data. We collect these from Discord, from you, from your browser, from the Discord gateway, and from links or audio URLs you provide. We use them for the purposes listed above.</p>
+        <p>Relay’s app code does not sell personal information and does not knowingly share personal information for cross-context behavioral advertising. We do not discriminate against you for exercising privacy rights. Non-essential tags configured through Google Tag Manager are outside the app code and should be reviewed through the container configuration and your browser controls.</p>
+        <p>To make a privacy or legal request, open an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>. Do not post passwords, access tokens, or other secrets in a public issue.</p>
+
+        <h2 id="children">Children</h2>
+        <p>Relay is not directed to children under 13, or under 16 where applicable law sets a higher age. We do not knowingly collect personal data from children in those age groups.</p>
+
+        <h2 id="transfers">International transfers</h2>
+        <p>Relay is self-hosted, so the database location is set by the instance operator. Third parties such as Discord, Google, Spotify, YouTube, and providers of direct audio URLs may process data outside your country. Their handling of transfers and safeguards is described in their own policies.</p>
+
+        <h2 id="changes">Changes</h2>
+        <p>This policy was last updated on 30 November 2026. Check <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a> for the current project information and policy version.</p>
+
+        <h2 id="contact">Contact</h2>
+        <p>For privacy and legal requests, open an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>. Relay does not provide a company, email address, postal address, data protection officer, or fixed jurisdiction for these requests.</p>
+      </article>
+    </div>
+  </section>
+</main>
+<footer class="footer closing closing--short footer--dark ground-inverse" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head"><h2 id="close-h">One shared board for the whole server.</h2><p>Pick a server you own, then share one link with everyone listening.</p></div>
+      <a class="btn btn--primary" href="/app">Open dashboard</a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-3 stack-4 footer__brand">
+          <button class="nav__logo" type="button" data-back-to-top aria-label="Relay, back to top"><span class="mark" data-mark="stack" aria-hidden="true"></span><span class="m-link m-link--bare">Relay</span></button>
+          <p class="footer__lede">Relay gives a Discord server one shared place to control audio.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Product</h3><ul><li><a href="/app">Dashboard</a></li><li><a href="/public">Public console</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/terms.html">Terms of Service</a></li><li><a href="/privacy.html" aria-current="page">Privacy Policy</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Links</h3><ul><li><a href="/cookies.html">Cookie Policy</a></li><li><button class="footer__top" type="button" data-back-to-top><span class="m-link m-link--bare">Back to top</span></button></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Relay made with ♥ by <a class="m-link m-link--bare" href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a></span>
+        <span>This software is not affiliated with or endorsed by Discord Inc.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script>
+(() => {
+  const main = document.querySelector('[data-top]')
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let frame = 0
+  const cancel = () => { if (!frame) return; cancelAnimationFrame(frame); frame = 0 }
+  const finish = () => { frame = 0; main?.focus({ preventScroll: true }) }
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+  const scrollToTop = (event) => {
+    event.preventDefault()
+    cancel()
+    const from = window.scrollY
+    if (reduce.matches || from === 0) { window.scrollTo(0, 0); finish(); return }
+    const duration = Math.min(900, 280 + from * 0.45)
+    const started = performance.now()
+    const step = (now) => {
+      const progress = Math.min(1, (now - started) / duration)
+      window.scrollTo(0, Math.round(from * (1 - easeOut(progress))))
+      if (progress < 1) frame = requestAnimationFrame(step)
+      else finish()
+    }
+    frame = requestAnimationFrame(step)
+  }
+  document.querySelectorAll('[data-back-to-top]').forEach((button) => button.addEventListener('click', scrollToTop))
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, cancel, { passive: true })
+})()
+</script>
+</body>
+</html>
