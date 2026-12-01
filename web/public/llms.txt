@@ -1,0 +1,24 @@
+# Relay
+
+> Relay is a web-controlled Discord audio bot for Discord servers: an owner moves the bot into a voice channel, queues tracks, and shares one public console link so a whole server can listen together and control playback.
+
+Base URL: https://relay.lucabubi.me/
+
+Relay gives a Discord server one shared place to control audio. Owners sign in with Discord and use the dashboard at `/app` to move the bot, play and queue tracks, and manage playback, then can enable a public console and share a link with listeners. Listeners open the public console through that shared link — no Discord login required — and use only the controls the owner enabled, with optional per-server password protection.
+
+## Pages
+
+Relay's publicly accessible pages.
+
+- [Landing page](https://relay.lucabubi.me/): Relay: what's your favourite song? — the product introduction and the shared listening board.
+- [Public console](https://relay.lucabubi.me/public): The live control page listeners see; no Discord login required, opened through a shared public link or the public server list, gated by the owner's toggles and optional password.
+- [Privacy Policy](https://relay.lucabubi.me/privacy.html): What Relay stores, why it stores it, who receives it, and the choices you have.
+- [Terms of Service](https://relay.lucabubi.me/terms.html): The rules for using Relay, including owner controls, the public console, acceptable use, and the GNU GPL v3 license.
+- [Cookie Policy](https://relay.lucabubi.me/cookies.html): Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.
+
+## Source
+
+Project background and the project's license.
+
+- [Relay on GitHub](https://github.com/lucabubi/relay): The open-source Relay project, licensed under the GNU General Public License version 3.
+- [Maintainer profile](https://github.com/lucabubi): The GitHub account that maintains Relay.
