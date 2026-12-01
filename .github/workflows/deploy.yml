@@ -79,16 +79,16 @@ jobs:
           "$VENV/bin/python" -m pip install --no-cache-dir --upgrade yt-dlp
 
           # Verify Python version and installation.
-          "$VENV/bin/python" -c '
-            import sys
-            import yt_dlp
+          "$VENV/bin/python" - <<'PY'
+          import sys
+          import yt_dlp
 
-            print("Python:", sys.version)
-            print("Executable:", sys.executable)
-            print("yt-dlp:", yt_dlp.version.__version__)
+          print("Python:", sys.version)
+          print("Executable:", sys.executable)
+          print("yt-dlp:", yt_dlp.version.__version__)
 
-            assert sys.version_info >= (3, 11)
-          '
+          assert sys.version_info >= (3, 11)
+          PY
 
           # Verify yt-dlp works.
           "$VENV/bin/python" -m yt_dlp --version
