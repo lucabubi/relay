@@ -106,6 +106,21 @@ jobs:
           # Final verification.
           /opt/relay/bin/yt-dlp --version
 
+      - name: Ensure ffmpeg is installed
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            if command -v sudo >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y ffmpeg
+            else
+              apt-get update
+              apt-get install -y ffmpeg
+            fi
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Update repository
         env:
           YT_DLP_PATH: /opt/relay/bin/yt-dlp
