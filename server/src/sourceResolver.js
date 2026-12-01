@@ -221,18 +221,27 @@ async function extract(target, meta = {}, depth = 0, signal) {
   }
 
   let streamUrl
+  let streamInfo = null
   try {
-    const output = await ytdlpInfo(target, { getUrl: true, format: 'bestaudio/best' }, signal)
-    streamUrl = String(output).trim().split('\n')[0]
+    streamInfo = await ytdlpInfo(target, { dumpSingleJson: true, format: 'bestaudio/best' }, signal)
+    streamUrl = streamInfo?.url
+    if (!streamUrl && Array.isArray(streamInfo?.requested_downloads)) {
+      streamUrl = streamInfo.requested_downloads[0]?.url
+    }
   } catch {
-    streamUrl = info?.url
+    try {
+      const output = await ytdlpInfo(target, { getUrl: true, format: 'bestaudio/best' }, signal)
+      streamUrl = String(output).trim().split('\n')[0]
+    } catch {
+      streamUrl = info?.url
+    }
   }
   if (!streamUrl) {
     throw new AppError('A playable audio stream was not found for this link.', 422)
   }
 
   const headers = {}
-  const rawHeaders = info?.http_headers || {}
+  const rawHeaders = streamInfo?.http_headers || info?.http_headers || {}
   for (const [key, value] of Object.entries(rawHeaders)) {
     if (['User-Agent', 'Referer', 'Origin', 'Cookie'].includes(key)) headers[key] = value
   }
