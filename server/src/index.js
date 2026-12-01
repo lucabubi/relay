@@ -44,7 +44,11 @@ app.use((req, res, next) => {
 })
 
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nDisallow: /api/\n')
+  res
+    .type('text/plain')
+    .send(
+      'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://relay.lucabubi.me/sitemap.xml\n',
+    )
 })
 
 app.get('/api/health', (req, res) => {
