@@ -158,14 +158,17 @@ jobs:
             exit 1
           fi
           
-          # Start or restart application
-          echo "Restarting Relay..."
+           # Free the application port and remove any stale PM2 process so the
+           # new build always starts cleanly instead of failing with EADDRINUSE.
+           echo "Stopping any previous Relay instance..."
+           pm2 delete relay >/dev/null 2>&1 || true
+           pkill -f "node src/index.js" >/dev/null 2>&1 || true
+           fuser -k 4000/tcp >/dev/null 2>&1 || true
+           sleep 2
 
-          if pm2 describe relay >/dev/null 2>&1; then
-            pm2 restart relay --update-env
-          else
-            pm2 start npm --name relay -- start
-          fi
+           # Start application
+           echo "Starting Relay..."
+           pm2 start npm --name relay -- start
 
           # Wait for application initialization
           echo "Waiting 60 seconds for Relay to initialize..."
