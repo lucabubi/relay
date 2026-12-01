@@ -106,17 +106,6 @@ jobs:
           # Final verification.
           /opt/relay/bin/yt-dlp --version
 
-      - name: Ensure ffmpeg is available
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          cd /home/deploy/relay
-          export HOME=/home/deploy
-          export npm_config_cache=/home/deploy/.npm
-          npm rebuild ffmpeg-static >/dev/null 2>&1 || true
-          node -e "const p=require('./node_modules/ffmpeg-static'); const fs=require('fs'); if(!p||!fs.existsSync(p)){console.error('ffmpeg-static binary missing:',p); process.exit(1);} console.log('ffmpeg-static:',p);"
-          if command -v ffmpeg >/dev/null 2>&1; then ffmpeg -version | head -n 1; fi
-
       - name: Update repository
         env:
           YT_DLP_PATH: /opt/relay/bin/yt-dlp
@@ -143,6 +132,9 @@ jobs:
           # Install dependencies, including Vite
           echo "Installing dependencies..."
           npm ci --include=dev --no-audit --no-fund
+          # Ensure ffmpeg static binary is present after a clean install.
+          node -e "const p=require('./node_modules/ffmpeg-static'); const fs=require('fs'); if(!p||!fs.existsSync(p)){console.error('ffmpeg-static binary missing:',p); process.exit(1);} console.log('ffmpeg-static:',p);"
+          if command -v ffmpeg >/dev/null 2>&1; then ffmpeg -version | head -n 1; fi
 
           # Build frontend
           echo "Building frontend..."
