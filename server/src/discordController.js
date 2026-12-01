@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { Transform } from 'node:stream'
+import fs from 'node:fs'
 import { ChannelType, Client, Events, GatewayIntentBits } from 'discord.js'
 import {
   AudioPlayerStatus,
@@ -37,8 +38,9 @@ export function onVoiceUpdate(fn) {
 }
 
 function ffmpegBinary() {
-  const binary = config.ffmpegPath || ffmpegStatic || 'ffmpeg'
-  return binary
+  if (config.ffmpegPath) return config.ffmpegPath
+  if (ffmpegStatic && fs.existsSync(ffmpegStatic)) return ffmpegStatic
+  return 'ffmpeg'
 }
 
 export async function startDiscord() {
