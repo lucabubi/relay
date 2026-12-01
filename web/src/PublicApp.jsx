@@ -608,6 +608,16 @@ export default function PublicApp() {
                 </span>
               </div>
             )}
+            <a
+              className="github-link"
+              href="https://github.com/lucabubi/relay"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Relay on GitHub"
+              title="Relay on GitHub"
+            >
+              <Icon name="github" size={18} />
+            </a>
           </header>
 
           <div className="public-context">

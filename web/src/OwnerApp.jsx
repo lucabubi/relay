@@ -709,27 +709,51 @@ export default function OwnerApp() {
               <span className="admin-chip mono">administrator console</span>
               <span className="version-chip mono" title="Relay project version">{PROJECT_VERSION}</span>
               {user.demo && <span className="demo-chip mono">demo</span>}
+              <a
+                className="github-link"
+                href="https://github.com/lucabubi/relay"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Relay on GitHub"
+                title="Relay on GitHub"
+              >
+                <Icon name="github" size={18} />
+              </a>
             </div>
             <div className="topbar-meta" ref={topbarMetaRef}>
               <div
                 ref={installCountRef}
-                className="install-count"
-                role="group"
+                className="topbar-registrations"
                 style={{ display: showInstallCount ? undefined : 'none' }}
-                title={`Discord servers where Relay is registered · ${updateLabel}`}
-                aria-label={`${installedServerCount ?? 'An unknown number of'} ${installedServerCount === 1 ? 'server is' : 'servers are'} registered with Relay. ${refreshAria}`}
               >
-                <Icon name="disc" size={14} />
-                <span className="install-count-text">
-                  <span className="install-count-line">
-                    <span className="mono install-count-value">{installedServerCount ?? '…'}</span>
-                    <span className="install-count-label">
-                      {installedServerCount === 1 ? 'server registered' : 'servers registered'}
+                <div
+                  className="install-count"
+                  role="group"
+                  title={`Discord servers where Relay is registered · ${updateLabel}`}
+                  aria-label={`${installedServerCount ?? 'An unknown number of'} ${installedServerCount === 1 ? 'server is' : 'servers are'} registered with Relay. ${refreshAria}`}
+                >
+                  <Icon name="disc" size={14} />
+                  <span className="install-count-text">
+                    <span className="install-count-line">
+                      <span className="mono install-count-value">{installedServerCount ?? '…'}</span>
+                      <span className="install-count-label">
+                        {installedServerCount === 1 ? 'server registered' : 'servers registered'}
+                      </span>
                     </span>
+                    <span className="install-count-note">{updateLabel}</span>
                   </span>
-                  <span className="install-count-note">{updateLabel}</span>
-                </span>
+                </div>
               </div>
+              <a
+                className="github-link"
+                href="https://github.com/lucabubi/relay"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Relay on GitHub"
+                title="Relay on GitHub"
+              >
+                <Icon name="github" size={18} />
+              </a>
               <div className="topbar-status" ref={topbarStatusRef}>
                 <span className={`status-dot ${view.session.connected ? 'is-online' : ''}`} />
                 <span className="mono">{statusLabel}</span>

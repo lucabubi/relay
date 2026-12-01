@@ -55,10 +55,22 @@ app.use('/api/auth', authRoutes)
 app.use('/api/guilds', guildRoutes)
 app.use('/api/public', publicRoutes)
 
+// Unknown API routes stay JSON so clients never receive the HTML error page.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'That API endpoint does not exist.' })
+})
+
 const here = path.dirname(fileURLToPath(import.meta.url))
 const webDist = path.resolve(here, '../../web/dist')
 if (fs.existsSync(webDist)) {
+  const errorPage = path.join(webDist, 'error.html')
+  const sendErrorPage = (res) => {
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(404).sendFile(errorPage)
+  }
+
   app.get('/', (req, res) => res.sendFile(path.join(webDist, 'landing.html')))
+  app.get('/error', (req, res) => sendErrorPage(res))
 
   // Do not serve the dashboard shell to a browser without a session: that is
   // what caused /app to load and immediately bounce back to the landing page.
@@ -71,7 +83,7 @@ if (fs.existsSync(webDist)) {
 
   app.get(/^\/(app|public)(?:\/|$)/, (req, res) => res.sendFile(path.join(webDist, 'index.html')))
   app.use(express.static(webDist))
-  app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(webDist, 'index.html')))
+  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => sendErrorPage(res))
 }
 
 app.use((error, req, res, next) => toErrorResponse(error, res))

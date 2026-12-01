@@ -144,6 +144,9 @@ server/
     routes/               /api/auth, /api/guilds (owner), /api/public (key)
 web/public/
   landing.html          Static Discord sign-in page
+  error.html            Static 404 page for unknown routes and missing files
+  error.css             Error page styles
+  assets/fonts/         Self-hosted JetBrains Mono used by the error page
 web/src/
   main.jsx              Routes / to landing, /app and /public to React
   App.jsx               Chooses owner or public app
@@ -158,6 +161,7 @@ web/src/
 
 ## Notes
 
+- Unknown routes and missing files (for example `/missing.js` or `/assets/missing.png`) return `web/public/error.html` with HTTP 404 in development, preview and production. `/error` serves the same page directly, and unknown `/api/*` routes return a JSON 404 instead.
 - The Discord access token is stored inside a signed, httpOnly cookie. Set `NODE_ENV=production` behind HTTPS so the cookie gets the `Secure` flag.
 - `RELAY_PORT` is used instead of `PORT` so the Vite proxy target stays predictable.
 - Socket subscriptions accept either a JWT cookie (owner) or `{ guildId, key }` (public). Both REST and sockets validate the key or cookie before joining a room.

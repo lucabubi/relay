@@ -53,7 +53,7 @@
       <p class="t-label">Relay legal</p>
       <h1 id="legal-h">Cookie Policy</h1>
       <p class="legal-hero__lead">Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.</p>
-      <div class="legal-meta"><span>Last updated 30 November 2026</span><span>Open-source project notice</span></div>
+      <div class="legal-meta"><span>Last updated 1 December 2026</span><span>Open-source project notice</span></div>
       <nav class="legal-toc" aria-label="On this page">
         <a href="#what-cookies">What cookies are</a>
         <a href="#about-relay">About Relay</a>
@@ -90,7 +90,7 @@
               <tr><td><code>relay.consent.v1</code>: <code>localStorage</code></td><td>Relay (your self-hosted instance)</td><td>Stores your category choices, the policy version and the save time so the banner does not reappear on every page. It is necessary to remember your consent.</td><td>Yes: consent record.</td><td>Persists until you change it in Cookie settings or clear <code>localStorage</code>.</td><td>Open Cookie settings to change the choice, or clear <code>localStorage</code> in your browser.</td></tr>
               <tr><td>Service worker cache: Cache Storage (browser storage)</td><td>Relay (your self-hosted instance)</td><td>Caches icons and the favicon only. It never caches navigations, <code>/api/</code> requests, or <code>/socket.io/</code> requests.</td><td>No: performance only.</td><td>Until the cache is updated or the service worker is uninstalled.</td><td>Unregister the service worker or clear site data in your browser.</td></tr>
               <tr><td>Google Tag Manager <code>GTM-T6KKSX63</code>: container-loaded cookies and tags</td><td>Google, through tags configured in the container</td><td>The container is requested from <code>https://www.googletagmanager.com/gtm.js?id=GTM-T6KKSX63</code> only after you enable Analytics &amp; measurement or Marketing &amp; personalisation in the cookie banner. Before a choice is saved, the page initializes <code>dataLayer</code> with consent denied and sends no request to the container. Tags configured in the container may set or read cookies and process technical data such as IP address, user agent, and page URL. Relay’s app code does not configure a Google Analytics tag.</td><td>No: non-essential.</td><td>Set by the tags in the container; Google’s policies apply.</td><td>Change categories in Cookie settings, or use browser cookie settings, Google opt-out resources, and the GTM container configuration maintained by the operator.</td></tr>
-              <tr><td>Google Fonts — external requests; Relay sets no cookie for these</td><td>Google (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>)</td><td>Loads fonts on the landing page and the SPA shell. Request metadata may be processed under Google’s policies.</td><td>No.</td><td>Per request; no fixed duration in Relay.</td><td>Browser settings, or block those domains.</td></tr>
+              <tr><td>Google Fonts — external requests; Relay sets no cookie for these</td><td>Google (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>)</td><td>Loads fonts on the landing page, the legal pages and the SPA shell. Request metadata may be processed under Google’s policies.</td><td>No.</td><td>Per request; no fixed duration in Relay.</td><td>Browser settings, or block those domains.</td></tr>
               <tr><td>Discord CDN icons — external requests; Relay sets no cookie for these</td><td>Discord (<code>cdn.discordapp.com</code>)</td><td>Loads icons. Request metadata may be processed under Discord’s policies.</td><td>No.</td><td>Per request.</td><td>Browser settings, or block that domain.</td></tr>
             </tbody>
           </table>
@@ -100,7 +100,6 @@
         <p>Relay requests Google Tag Manager container <code>GTM-T6KKSX63</code> from <code>https://www.googletagmanager.com/gtm.js?id=GTM-T6KKSX63</code> only after you enable Analytics &amp; measurement or Marketing &amp; personalisation in the cookie banner. Before a choice is saved, the page initializes <code>dataLayer</code> with Google Consent Mode defaults set to denied and makes no request to Google Tag Manager. Relay’s app code does not configure a Google Analytics tag.</p>
         <p>Tags configured in the container may set or read cookies and process technical data such as IP address, user agent and page URL. Google’s own policies apply to that processing; see the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</p>
         <p>For visitors in the EU, UK and EEA, non-essential cookies and tags require prior consent. Relay’s banner offers Accept all, Reject non-essential and category-level choices. Optional categories start unchecked; rejecting them leaves the container unloaded.</p>
-        <p class="legal-note"><strong>Operator warning:</strong> configure consent before adding any non-essential tags to the GTM container. The app code does not gate tags on consent, so adding non-essential tags without a consent mechanism can cause those cookies to be set before consent is given in the EU, UK and EEA.</p>
 
         <h2 id="other">Other technologies</h2>
         <p>Spotify oEmbed, YouTube and yt-dlp are used as server-side source resolvers. They are not browser cookies and are not set in your browser by Relay’s app code.</p>
@@ -120,7 +119,7 @@
         </ul>
 
         <h2 id="changes">Changes</h2>
-        <p>We may update this Cookie Policy when Relay’s storage or tag configuration changes. The current version was last updated on 30 November 2026. Updates will be posted on the legal pages with a new “Last updated” date.</p>
+        <p>We may update this Cookie Policy when Relay’s storage or tag configuration changes. The current version was last updated on 1 December 2026. Updates will be posted on the legal pages with a new “Last updated” date.</p>
 
         <h2 id="contact">Contact</h2>
         <p>Relay is maintained by GitHub user <code>lucabubi</code>. For questions about this Cookie Policy, or about cookies and storage used by Relay, open an issue at <a href="https://github.com/lucabubi/relay/issues">https://github.com/lucabubi/relay/issues</a>. The source code is available at <a href="https://github.com/lucabubi/relay">https://github.com/lucabubi/relay</a>. For the wider privacy policy, see the <a href="/privacy.html">Privacy Policy</a>.</p>

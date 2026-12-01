@@ -698,6 +698,61 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+.topbar-registrations {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* Two copies of the GitHub link: one keeps it on the right of the first row,
+   the other moves it after the version chip when the topbar stacks. */
+.topbar-badges > .github-link {
+  display: none;
+}
+
+.topbar.is-stacked .topbar-badges {
+  flex-wrap: wrap;
+  row-gap: var(--s-2);
+}
+
+.topbar.is-stacked .topbar-badges > .github-link {
+  display: inline-grid;
+}
+
+.topbar.is-stacked .topbar-meta > .github-link {
+  display: none;
+}
+
+.github-link {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.github-link svg {
+  fill: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .github-link:hover {
+    background: var(--raised-hover);
+    border-color: #364253;
+    color: var(--text);
+  }
+}
+
 .content {
   min-width: 0;
   min-height: 0;
@@ -1800,6 +1855,24 @@ button:disabled {
 .app-public .bandwidth-mini,
 .app-public .deck {
   flex: none;
+}
+
+.app-public .topbar.is-stacked .topbar-title {
+  order: 1;
+}
+
+.app-public .topbar.is-stacked > .github-link {
+  order: 2;
+  margin-left: auto;
+}
+
+.app-public .topbar.is-stacked .topbar-badges {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.app-public .topbar.is-stacked > .topbar-status {
+  order: 4;
 }
 
 .public-chip {
