@@ -70,6 +70,7 @@ jobs:
         env:
           YOUTUBE_DL_DIR: /opt/relay/yt-dlp/bin
         run: |
+          cd /home/deploy/relay
           echo "Fetching latest code..."
           git fetch origin main
 
