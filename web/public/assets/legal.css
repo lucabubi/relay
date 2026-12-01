@@ -81,8 +81,16 @@ html:not([data-motion="off"]) button:is(.nav__logo, .footer__top):is(:hover, :fo
 }
 button.skip-link { border: 0; background: transparent; padding: 0; }
 button.nav__logo { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; }
+a.nav__logo { text-decoration: none; color: inherit; cursor: pointer; }
 button.footer__top { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 button.footer__top:hover { color: var(--ink); }
+
+.nav__brand { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.nav__github { width: var(--btn-h); padding: 0; border-color: var(--line-strong); background: var(--bg); color: var(--ink); }
+.nav__github svg { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.nav__github--actions, .nav__github--brand { display: none; }
+.nav.nav--split[data-github="actions"] .nav__actions > .nav__github--actions,
+.nav.nav--split[data-github="brand"] .nav__brand > .nav__github--brand { display: inline-flex; padding: 0; }
 
 .version-chip {
   display: inline-flex; align-items: center; justify-content: center;
@@ -91,7 +99,8 @@ button.footer__top:hover { color: var(--ink); }
   color: var(--p-ink); font: 400 12px/1 var(--font-mono); white-space: nowrap;
 }
 header.nav--split .nav__bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-header.nav--split:not(:has(.nav__links)) .nav__logo { grid-column: 1; grid-row: 1; justify-self: start; }
+header.nav--split .nav__brand { grid-column: 1; grid-row: 1; justify-self: start; }
+header.nav--split:not(:has(.nav__links)):not(:has(.nav__brand)) .nav__logo { grid-column: 1; grid-row: 1; justify-self: start; }
 header.nav--split .version-chip { grid-column: 2; grid-row: 1; justify-self: center; }
 header.nav--split .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; }
 
