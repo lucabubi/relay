@@ -37,13 +37,7 @@ export function onVoiceUpdate(fn) {
 }
 
 function ffmpegBinary() {
-  const binary = config.ffmpegPath || ffmpegStatic
-  if (!binary) {
-    throw new AppError(
-      'ffmpeg is missing. Install ffmpeg or set FFMPEG_PATH in .env.',
-      500,
-    )
-  }
+  const binary = config.ffmpegPath || ffmpegStatic || 'ffmpeg'
   return binary
 }
 
@@ -296,10 +290,12 @@ function startStream(guildId, track, offsetSeconds = 0) {
   connection.subscribe(player)
   stopStream(guildId)
 
+  const userAgent = track.headers?.['User-Agent']
   const child = spawn(ffmpegBinary(), [
     '-nostdin',
     '-loglevel',
     'error',
+    ...(userAgent ? ['-user_agent', userAgent] : []),
     ...(offsetSeconds > 0 ? ['-ss', String(offsetSeconds)] : []),
     ...headerArgs(track.headers),
     '-reconnect',
@@ -325,9 +321,12 @@ function startStream(guildId, track, offsetSeconds = 0) {
     stderr += String(chunk).slice(-2000)
   })
   child.on('error', (error) => {
+    console.error('[relay][ffmpeg] spawn error:', error.message)
     store.patch(guildId, { error: `Audio engine failed: ${error.message}` })
   })
   child.on('close', (code) => {
+    if (stderr.trim()) console.error('[relay][ffmpeg] stderr:', stderr.trim().slice(-500))
+    console.error('[relay][ffmpeg] exited with code', code)
     if (code && code !== 0 && store.get(guildId).playback === 'playing') {
       const detail = stderr.trim().split('\n').pop() || `exit ${code}`
       store.patch(guildId, { error: `Playback stopped: ${detail}` })

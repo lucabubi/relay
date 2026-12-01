@@ -245,6 +245,12 @@ async function extract(target, meta = {}, depth = 0, signal) {
   for (const [key, value] of Object.entries(rawHeaders)) {
     if (['User-Agent', 'Referer', 'Origin', 'Cookie'].includes(key)) headers[key] = value
   }
+  // YouTube/CDNs reject requests without a browser-like User-Agent. Guarantee
+  // one even when yt-dlp did not provide headers (e.g. direct URLs).
+  if (!headers['User-Agent']) {
+    headers['User-Agent'] =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+  }
 
   return {
     url: streamUrl,
