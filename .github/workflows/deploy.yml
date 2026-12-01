@@ -62,17 +62,63 @@ jobs:
           python3.11 -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 
       - name: Set up yt-dlp virtualenv with Python 3.11
+        shell: bash
         run: |
-          python3.11 -m venv /opt/relay/yt-dlp
-          /opt/relay/yt-dlp/bin/pip install --quiet yt-dlp
+          set -Eeuo pipefail
+
+          VENV="/opt/relay/yt-dlp"
+
+          # Recreate the environment to eliminate stale installations.
+          rm -rf "$VENV"
+
+          # Create Python 3.11 virtualenv.
+          python3.11 -m venv "$VENV"
+
+          # Always use the virtualenv's Python.
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install --no-cache-dir --upgrade yt-dlp
+
+          # Verify Python version and installation.
+          "$VENV/bin/python" -c '
+            import sys
+            import yt_dlp
+
+            print("Python:", sys.version)
+            print("Executable:", sys.executable)
+            print("yt-dlp:", yt_dlp.version.__version__)
+
+            assert sys.version_info >= (3, 11)
+          '
+
+          # Verify yt-dlp works.
+          "$VENV/bin/python" -m yt_dlp --version
+
+          # Create an explicit executable wrapper.
+          mkdir -p /opt/relay/bin
+
+          cat > /opt/relay/bin/yt-dlp <<'EOF'
+          #!/bin/sh
+          exec /opt/relay/yt-dlp/bin/python -m yt_dlp "$@"
+          EOF
+
+          chmod +x /opt/relay/bin/yt-dlp
+
+          # Final verification.
+          /opt/relay/bin/yt-dlp --version
 
       - name: Update repository
         env:
-          YT_DLP_PATH: /opt/relay/yt-dlp/bin/yt-dlp
+          YT_DLP_PATH: /opt/relay/bin/yt-dlp
         run: |
           set -Eeuo pipefail
 
           cd /home/deploy/relay
+
+          echo "Python version:"
+          /opt/relay/yt-dlp/bin/python --version
+
+          echo "yt-dlp version:"
+          "$YT_DLP_PATH" --version
 
           # Verify virtualenv executable
           test -x "$YT_DLP_PATH"
