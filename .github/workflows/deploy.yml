@@ -68,9 +68,15 @@ jobs:
 
       - name: Update repository
         env:
-          YOUTUBE_DL_DIR: /opt/relay/yt-dlp/bin
+          YT_DLP_PATH: /opt/relay/yt-dlp/bin/yt-dlp
         run: |
+          set -Eeuo pipefail
+
           cd /home/deploy/relay
+
+          # Verify virtualenv executable
+          test -x "$YT_DLP_PATH"
+          "$YT_DLP_PATH" --version
           echo "Fetching latest code..."
           git fetch origin main
 
