@@ -85,7 +85,17 @@ jobs:
             echo "ERROR: landing page missing from build."
             exit 1
           fi
+          
+          if [ ! -f "web/dist/error.html" ] || [ ! -f "web/dist/error.css" ]; then
+            echo "ERROR: error page missing from build."
+            exit 1
+          fi
 
+          if [ ! -f "web/dist/assets/fonts/jetbrains-mono-latin-400.woff2" ]; then
+            echo "ERROR: error page font missing from build."
+            exit 1
+          fi
+          
           # Start or restart application
           echo "Restarting Relay..."
 
