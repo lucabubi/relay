@@ -326,9 +326,10 @@ function startStream(guildId, track, offsetSeconds = 0) {
     console.error('[relay][ffmpeg] spawn error:', error.message)
     store.patch(guildId, { error: `Audio engine failed: ${error.message}` })
   })
-  child.on('close', (code) => {
+  child.on('close', (code, signal) => {
+    const isCurrent = streams.get(guildId) === child
     if (stderr.trim()) console.error('[relay][ffmpeg] stderr:', stderr.trim().slice(-500))
-    console.error('[relay][ffmpeg] exited with code', code)
+    console.error('[relay][ffmpeg] exited with code', code, 'signal', signal, 'pid', child.pid, 'current', isCurrent)
     if (code && code !== 0 && store.get(guildId).playback === 'playing') {
       const detail = stderr.trim().split('\n').pop() || `exit ${code}`
       store.patch(guildId, { error: `Playback stopped: ${detail}` })
