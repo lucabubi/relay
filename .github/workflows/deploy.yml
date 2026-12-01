@@ -58,9 +58,18 @@ jobs:
           command -v npm
           command -v git
           command -v pm2
-          command -v python3
+          command -v python3.11
+          python3.11 -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 
-          # Update repository
+      - name: Set up yt-dlp virtualenv with Python 3.11
+        run: |
+          python3.11 -m venv /opt/relay/yt-dlp
+          /opt/relay/yt-dlp/bin/pip install --quiet yt-dlp
+
+      - name: Update repository
+        env:
+          YOUTUBE_DL_DIR: /opt/relay/yt-dlp/bin
+        run: |
           echo "Fetching latest code..."
           git fetch origin main
 
