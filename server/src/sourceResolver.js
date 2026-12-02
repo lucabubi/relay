@@ -11,7 +11,7 @@ const ytdlp = ytDlpExec.create(YT_DLP_PATH)
 const AUDIO_FILE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm|mp4|m4v)(\?|#|$)/i
 const SPOTIFY = /https?:\/\/(?:open\.)?spotify\.com\/(track|album|playlist)\//i
 
-export const LOAD_TIMEOUT_MS = 30_000
+export const LOAD_TIMEOUT_MS = 90_000
 export const LOAD_TIMEOUT_MESSAGE = 'Loading took too long. Try again or use a shorter link.'
 const SEARCH_TIMEOUT_MS = 12_000
 const SEARCH_FAILURE_MESSAGE = 'Search is unavailable right now. Try again or paste a link.'
