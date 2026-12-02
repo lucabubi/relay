@@ -2,6 +2,16 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import ytdlp from 'yt-dlp-exec'
 import { AppError } from './errors.js'
+import dotenv from 'dotenv'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(here, '../..')
+
+dotenv.config({ path: path.join(root, '.env') })
+
+const env = process.env
 
 const AUDIO_FILE = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm|mp4|m4v)(\?|#|$)/i
 const SPOTIFY = /https?:\/\/(?:open\.)?spotify\.com\/(track|album|playlist)\//i
@@ -23,7 +33,7 @@ function baseFlags() {
     extractorRetries: 0,
     jsRuntimes: 'node',
     remoteComponents: 'ejs:github',
-    ...(process.env.YTDLP_COOKIES ? { cookies: process.env.YTDLP_COOKIES } : {}),
+    ...(env.YTDLP_COOKIES ? { cookies: env.YTDLP_COOKIES } : {}),
   }
 }
 
