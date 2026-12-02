@@ -3,7 +3,6 @@ import path from 'node:path'
 import ytdlp from 'yt-dlp-exec'
 import { AppError } from './errors.js'
 import dotenv from 'dotenv'
-import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
