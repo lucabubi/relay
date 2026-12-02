@@ -10,16 +10,21 @@ export const LOAD_TIMEOUT_MS = 60_000
 export const LOAD_TIMEOUT_MESSAGE = 'Loading took too long. Try again or use a shorter link.'
 const SEARCH_TIMEOUT_MS = 12_000
 const SEARCH_FAILURE_MESSAGE = 'Search is unavailable right now. Try again or paste a link.'
-const MAX_PLAYLIST = 80
+const MAX_PLAYLIST = 200
 
 // socketTimeout is SECONDS for yt-dlp; retries and extractor retries are kept
 // low so a single stubborn link cannot eat the whole load budget.
-const BASE_FLAGS = {
-  noWarnings: true,
-  skipDownload: true,
-  socketTimeout: 5,
-  retries: 0,
-  extractorRetries: 0,
+function baseFlags() {
+  return {
+    noWarnings: true,
+    skipDownload: true,
+    socketTimeout: 5,
+    retries: 0,
+    extractorRetries: 0,
+    jsRuntimes: 'node',
+    remoteComponents: 'ejs:github',
+    ...(process.env.YTDLP_COOKIES ? { cookies: process.env.YTDLP_COOKIES } : {}),
+  }
 }
 
 function fileName(raw) {
@@ -81,7 +86,10 @@ async function runYtdlp(
         'LOAD_TIMEOUT',
       )
     }
-    const detail = String(error?.message || error).split('\n').filter(Boolean).pop()
+    const text = String(error?.stderr || error?.message || '')
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+    const detail = lines.filter((l) => l.startsWith('ERROR:')).pop()
+      || lines.filter((l) => l !== 'null').pop()
     throw new AppError(
       `${failureMessage} ${detail || ''}`.trim(),
       422,
@@ -93,7 +101,7 @@ async function runYtdlp(
 }
 
 function ytdlpInfo(target, options, signal, timeoutMs = LOAD_TIMEOUT_MS, failureMessage) {
-  return runYtdlp(target, { ...BASE_FLAGS, ...options }, signal, timeoutMs, failureMessage)
+  return runYtdlp(target, { ...baseFlags(), ...options }, signal, timeoutMs, failureMessage)
 }
 
 function pickArtwork(info) {
