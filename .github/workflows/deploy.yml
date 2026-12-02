@@ -1,0 +1,191 @@
+name: Deploy Relay
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Only one production deploy at a time; queued runs wait instead of cancelling
+# a deploy that is already in progress.
+concurrency:
+  group: relay-production
+  cancel-in-progress: false
+
+# The job only touches the VPS, it never needs to write to the repository.
+permissions:
+  contents: read
+
+env:
+  APP_NAME: relay
+  APP_PORT: "4000"          # must match PORT in the app's .env
+  YTDLP_BIN: node_modules/yt-dlp-exec/bin/yt-dlp
+  HEALTH_ATTEMPTS: "50"     # 50 x 3s = 150s max wait for the app to come up
+
+defaults:
+  run:
+    # Strict mode for every step.
+    shell: bash --noprofile --norc -Eeuo pipefail {0}
+    # "defaults" cannot read the env context, so the path is repeated here.
+    working-directory: /home/deploy/relay
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64, relay-vps]
+    timeout-minutes: 20
+
+    steps:
+      - name: Preflight checks
+        run: |
+          echo "Host: $(lsb_release -ds 2>/dev/null || uname -sr)"
+
+          # Required files in the app directory
+          test -f .env || { echo "::error::.env file not found in $PWD"; exit 1; }
+
+          # Node.js 22.5+
+          node -e '
+            const [major, minor] = process.versions.node.split(".").map(Number);
+            if (major < 22 || (major === 22 && minor < 5)) {
+              console.error("Node.js 22.5+ is required, found " + process.version);
+              process.exit(1);
+            }
+            console.log("Node.js:", process.version);
+          '
+
+          # Required tools
+          for tool in npm git pm2 python3; do
+            command -v "$tool" >/dev/null || { echo "::error::'$tool' not found in PATH"; exit 1; }
+          done
+
+          # yt-dlp (downloaded by yt-dlp-exec at npm install time) runs on the
+          # system python3, which is 3.12 on Ubuntu 24.04.
+          python3 -c 'import sys; print("Python:", sys.version.split()[0]); sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
+            || { echo "::error::python3 >= 3.10 is required by yt-dlp"; exit 1; }
+
+      - name: Update repository
+        run: |
+          git fetch --prune origin main
+          git reset --hard origin/main
+          echo "Deploying: $(git log -1 --format='%h %s (%an, %cd)' --date=short)"
+
+          test -f package-lock.json || { echo "::error::package-lock.json not found"; exit 1; }
+
+      - name: Install dependencies
+        run: |
+          # --include=dev: Vite and the other build tools are devDependencies.
+          # yt-dlp-exec downloads its yt-dlp binary in its postinstall script, so
+          # a flaky GitHub download is retried instead of failing the whole deploy.
+          for attempt in 1 2 3; do
+            if npm ci --include=dev --no-audit --no-fund; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::npm ci failed after 3 attempts"
+              exit 1
+            fi
+            echo "npm ci failed (attempt $attempt/3), retrying in 10s..."
+            sleep 10
+          done
+
+      - name: Verify yt-dlp-exec and ffmpeg-static
+        run: |
+          # yt-dlp-exec: binary present, executable and actually runs.
+          npm ls yt-dlp-exec --depth=0
+          if [ ! -x "$YTDLP_BIN" ]; then
+            echo "::error::yt-dlp binary missing or not executable at $YTDLP_BIN (postinstall download failed?)"
+            ls -la "$(dirname "$YTDLP_BIN")" 2>&1 || true
+            exit 1
+          fi
+          ytdlp_version="$("$YTDLP_BIN" --version)"
+          echo "yt-dlp: $ytdlp_version ($YTDLP_BIN)"
+
+          # ffmpeg-static: binary present and runs.
+          ffmpeg_bin="$(node -p "require('ffmpeg-static')")"
+          if [ ! -x "$ffmpeg_bin" ]; then
+            echo "::error::ffmpeg-static binary missing or not executable: $ffmpeg_bin"
+            exit 1
+          fi
+          echo "ffmpeg-static: $("$ffmpeg_bin" -version | sed -n '1p')"
+
+      - name: Build frontend
+        run: |
+          npm run build
+
+          required=(
+            web/dist/index.html
+            web/dist/landing.html
+            web/dist/error.html
+            web/dist/error.css
+            web/dist/assets/fonts/jetbrains-mono-latin-400.woff2
+          )
+
+          missing=0
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Build output missing: $file"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          echo "Build output verified."
+
+      - name: Restart Relay
+        run: |
+          # Remove any previous PM2 process and free the port so the new build
+          # starts cleanly instead of failing with EADDRINUSE.
+          echo "Stopping previous $APP_NAME instance..."
+          pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
+
+          if command -v fuser >/dev/null; then
+            fuser -k "$APP_PORT/tcp" >/dev/null 2>&1 || true
+          fi
+          sleep 2
+
+          echo "Starting $APP_NAME..."
+          pm2 start npm --name "$APP_NAME" -- start
+
+      - name: Health check
+        run: |
+          healthy=false
+
+          for attempt in $(seq 1 "$HEALTH_ATTEMPTS"); do
+            if node --input-type=module -e '
+              try {
+                const response = await fetch(
+                  `http://127.0.0.1:${process.env.APP_PORT}/api/health`,
+                  { signal: AbortSignal.timeout(3000) }
+                );
+                const result = await response.json();
+                if (!response.ok || result.ok !== true) process.exit(1);
+              } catch {
+                process.exit(1);
+              }
+            '; then
+              healthy=true
+              echo "Relay is healthy (attempt $attempt/$HEALTH_ATTEMPTS)."
+              break
+            fi
+
+            # Fail fast if PM2 already gave up on the process.
+            if pm2 describe "$APP_NAME" 2>/dev/null | grep -Eq 'status[[:space:]]*.[[:space:]]*(errored|stopped)'; then
+              echo "::error::PM2 reports $APP_NAME as errored/stopped."
+              break
+            fi
+
+            echo "Waiting for Relay... ($attempt/$HEALTH_ATTEMPTS)"
+            sleep 3
+          done
+
+          [ "$healthy" = true ] || { echo "::error::Relay health check failed."; exit 1; }
+
+      - name: Save PM2 process list
+        run: |
+          pm2 save
+          pm2 status
+          echo "Deployment completed successfully."
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          pm2 status || true
+          pm2 logs "$APP_NAME" --lines 100 --nostream || true
