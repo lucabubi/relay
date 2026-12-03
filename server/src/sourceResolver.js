@@ -1,4 +1,6 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import ytdlp from 'yt-dlp-exec'
 import { AppError } from './errors.js'
@@ -44,7 +46,7 @@ function fileName(raw) {
   }
 }
 
-function killTree(child) {
+export function killTree(child) {
   if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
@@ -54,6 +56,148 @@ function killTree(child) {
     process.kill(-child.pid, 'SIGTERM')
   } catch {
     // The process already exited.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// YouTube playback files
+//
+// googlevideo.com answers ffmpeg's own requests with 403, even for URLs that
+// yt-dlp itself downloads fine. So YouTube tracks are downloaded by yt-dlp into
+// a temp file and ffmpeg reads that local file (which also makes seeking
+// instant). The controller owns each file's lifetime and deletes it.
+// ---------------------------------------------------------------------------
+const YTDLP_BIN = env.YTDLP_BIN
+  ? path.resolve(root, env.YTDLP_BIN)
+  : path.join(
+    root,
+    'node_modules',
+    'yt-dlp-exec',
+    'bin',
+    process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp',
+  )
+
+// A dedicated subfolder, and only files with our own name pattern are ever
+// deleted from it, so a custom RELAY_TMP_DIR can never lose unrelated files.
+const TEMP_DIR = path.resolve(env.RELAY_TMP_DIR || os.tmpdir(), 'relay-audio')
+const TEMP_NAME = /^track-[\w-]+-\d+\./
+const MAX_TRACK_MB = Number(env.RELAY_MAX_TRACK_MB) || 200
+let downloadSeq = 0
+
+function isGoogleVideo(raw) {
+  try {
+    return /(^|\.)googlevideo\.com$/i.test(new URL(raw).hostname)
+  } catch {
+    return false
+  }
+}
+
+function removeByPrefix(prefix) {
+  try {
+    for (const name of fs.readdirSync(TEMP_DIR)) {
+      if (name.startsWith(`${prefix}.`)) fs.rmSync(path.join(TEMP_DIR, name), { force: true })
+    }
+  } catch {
+    // The folder does not exist yet: nothing to remove.
+  }
+}
+
+// Deletes a downloaded track and any partial files yt-dlp left next to it.
+export function removeTrackFile(file) {
+  if (!file) return
+  const name = path.basename(file)
+  if (!TEMP_NAME.test(name)) return
+  removeByPrefix(name.split('.')[0])
+}
+
+// Deletes our leftover files. At startup (no maxAgeMs) it removes all of them,
+// which clears whatever a crash or restart left behind. Later it only removes
+// old files that are not in `keep` (a Set of file names still in use).
+export function sweepTempAudio({ keep = new Set(), maxAgeMs = 0 } = {}) {
+  try {
+    fs.mkdirSync(TEMP_DIR, { recursive: true })
+    const now = Date.now()
+    for (const name of fs.readdirSync(TEMP_DIR)) {
+      if (!TEMP_NAME.test(name) || keep.has(name)) continue
+      const full = path.join(TEMP_DIR, name)
+      if (maxAgeMs && now - fs.statSync(full).mtimeMs < maxAgeMs) continue
+      fs.rmSync(full, { force: true })
+    }
+  } catch (error) {
+    console.error('[relay][tmp] cleanup failed:', error.message)
+  }
+}
+
+// Downloads the best audio of a YouTube page into the temp folder and returns
+// the file path. Aborting `signal` kills yt-dlp and removes the partial file.
+export async function downloadAudio(pageUrl, guildId, signal) {
+  fs.mkdirSync(TEMP_DIR, { recursive: true })
+  const prefix = `track-${String(guildId).replace(/[^\w-]/g, '_')}-${++downloadSeq}`
+  const args = [
+    '--no-warnings',
+    '--no-progress',
+    '--no-playlist',
+    '--no-simulate',
+    '--no-mtime',
+    '--socket-timeout', '10',
+    '--js-runtimes', 'node',
+    '--remote-components', 'ejs:github',
+    ...(env.YTDLP_COOKIES ? ['--cookies', env.YTDLP_COOKIES] : []),
+    // Live streams never end and huge files would fill the disk: skip both.
+    '--match-filter', '!is_live',
+    '--max-filesize', `${MAX_TRACK_MB}M`,
+    '-f', 'bestaudio/best',
+    '-P', TEMP_DIR,
+    '-o', `${prefix}.%(ext)s`,
+    '--print', 'after_move:filepath',
+    pageUrl,
+  ]
+  const child = spawn(YTDLP_BIN, args, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32',
+  })
+  let out = ''
+  let err = ''
+  child.stdout.on('data', (chunk) => { out += String(chunk) })
+  child.stderr.on('data', (chunk) => { err = (err + String(chunk)).slice(-2000) })
+
+  const onAbort = () => killTree(child)
+  if (signal?.aborted) onAbort()
+  else signal?.addEventListener('abort', onAbort, { once: true })
+
+  try {
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject)
+      child.once('close', (exitCode) => resolve(exitCode))
+    })
+    if (signal?.aborted) throw new AppError(LOAD_TIMEOUT_MESSAGE, 504, 'LOAD_TIMEOUT')
+    if (code !== 0) {
+      const lines = err.split('\n').map((line) => line.trim()).filter(Boolean)
+      const detail = lines.filter((line) => line.startsWith('ERROR:')).pop() || lines.pop() || ''
+      throw new AppError(
+        `This link could not be opened. Check that it is public and supported. ${detail}`.trim(),
+        422,
+      )
+    }
+    let file = out.trim().split('\n').pop()?.trim()
+    if (!file || !fs.existsSync(file)) {
+      const found = fs.readdirSync(TEMP_DIR)
+        .find((name) => name.startsWith(`${prefix}.`) && !/\.(part|ytdl)$/.test(name))
+      file = found ? path.join(TEMP_DIR, found) : null
+    }
+    if (!file) {
+      throw new AppError(
+        `This track could not be downloaded. Live streams and files over ${MAX_TRACK_MB} MB are not supported.`,
+        422,
+      )
+    }
+    return file
+  } catch (error) {
+    removeByPrefix(prefix)
+    if (error instanceof AppError) throw error
+    throw new AppError(`yt-dlp could not run: ${error.message}`, 500)
+  } finally {
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 
@@ -264,8 +408,19 @@ async function extract(target, meta = {}, depth = 0, signal) {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
   }
 
+  // YouTube streams (googlevideo.com) cannot be opened by ffmpeg directly, so
+  // the controller downloads them from the page URL instead. This also covers
+  // Spotify tracks, which are resolved through a YouTube search.
+  let pageUrl = null
+  if (isGoogleVideo(streamUrl)) {
+    pageUrl = streamInfo?.webpage_url
+      || info?.webpage_url
+      || (/^https?:\/\//i.test(target) ? target : null)
+  }
+
   return {
     url: streamUrl,
+    pageUrl,
     title: meta.title || info?.title || meta.query || target,
     author:
       meta.author ||

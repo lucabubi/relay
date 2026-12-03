@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import path from 'node:path'
 import { Transform } from 'node:stream'
 import fs from 'node:fs'
 import { ChannelType, Client, Events, GatewayIntentBits } from 'discord.js'
@@ -19,7 +20,10 @@ import { AppError } from './errors.js'
 import {
   LOAD_TIMEOUT_MESSAGE,
   LOAD_TIMEOUT_MS,
+  downloadAudio,
+  removeTrackFile,
   resolveSource,
+  sweepTempAudio,
 } from './sourceResolver.js'
 import { demoGuilds, demoResolve } from './demo.js'
 import { bandwidth } from './bandwidth.js'
@@ -33,6 +37,75 @@ const streams = new Map()
 const loads = new Map()
 let loadSeq = 0
 
+// YouTube tracks play from a file yt-dlp downloaded into the temp folder. There
+// is at most one per server: it belongs to the current track and is deleted when
+// the track is replaced, playback stops for good, the bot leaves, or the app
+// exits. A crash is covered by the sweep at startup and the janitor below.
+const trackFiles = new Map() // guildId -> { file, pageUrl }
+
+function releaseFile(guildId) {
+  const held = trackFiles.get(guildId)
+  if (!held) return
+  trackFiles.delete(guildId)
+  removeTrackFile(held.file)
+}
+
+function adoptFile(guildId, file, pageUrl) {
+  const previous = trackFiles.get(guildId)
+  if (file) trackFiles.set(guildId, { file, pageUrl })
+  else trackFiles.delete(guildId)
+  if (previous && previous.file !== file) removeTrackFile(previous.file)
+}
+
+function fileFor(guildId, track) {
+  const held = trackFiles.get(guildId)
+  return held && track?.pageUrl && held.pageUrl === track.pageUrl ? held.file : null
+}
+
+process.once('exit', () => {
+  for (const { file } of trackFiles.values()) removeTrackFile(file)
+})
+
+setInterval(() => {
+  const keep = new Set([...trackFiles.values()].map((held) => path.basename(held.file)))
+  sweepTempAudio({ keep, maxAgeMs: 2 * 60 * 60 * 1000 })
+}, 10 * 60 * 1000).unref()
+
+// Playback position. The player counts the audio it has really sent, so
+// offset + playbackDuration is the true position whatever happened before
+// (download, buffering, pauses). The store keeps it as positionBase plus the
+// time elapsed since positionStartedAt, which is what clients render.
+function playedMs(guildId) {
+  const resource = players.get(guildId)?.state?.resource
+  if (!resource) return null
+  return (resource.metadata?.offsetMs || 0) + resource.playbackDuration
+}
+
+function anchorPosition(guildId, toleranceMs = 0) {
+  const played = playedMs(guildId)
+  const session = store.peek(guildId)
+  if (played === null || session?.playback !== 'playing' || !session.track) return
+  const expected = session.positionBase + Date.now() - session.positionStartedAt
+  if (Math.abs(expected - played) <= toleranceMs) return
+  store.patch(guildId, { positionBase: Math.round(played), positionStartedAt: Date.now() })
+}
+
+// Corrects any drift while a track plays.
+setInterval(() => {
+  for (const [guildId, player] of players) {
+    if (player.state.status === AudioPlayerStatus.Playing) anchorPosition(guildId, 250)
+  }
+}, 5_000).unref()
+
+// player.pause() does nothing until the player is actually playing, so a seek
+// made while paused has to wait for that moment before pausing again.
+function pauseWhenReady(guildId) {
+  const player = players.get(guildId)
+  player?.once(AudioPlayerStatus.Playing, () => {
+    if (store.peek(guildId)?.playback === 'paused') player.pause()
+  })
+}
+
 export function onVoiceUpdate(fn) {
   voiceUpdateHandler = fn
 }
@@ -45,6 +118,7 @@ function ffmpegBinary() {
 
 export async function startDiscord() {
   if (isDemo) return
+  sweepTempAudio()
   client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   })
@@ -180,6 +254,7 @@ async function playNext(guildId) {
       positionBase: 0,
       positionStartedAt: 0,
     })
+    releaseFile(guildId)
     return null
   }
   const [next, ...rest] = session.queue
@@ -196,6 +271,7 @@ function ensurePlayer(guildId) {
   if (players.has(guildId)) return players.get(guildId)
 
   const player = createAudioPlayer()
+  player.on(AudioPlayerStatus.Playing, () => anchorPosition(guildId))
   player.on(AudioPlayerStatus.Idle, async () => {
     stopStream(guildId)
     if (store.get(guildId).playback !== 'playing') return
@@ -204,6 +280,7 @@ function ensurePlayer(guildId) {
 
   player.on('error', (error) => {
     stopStream(guildId)
+    releaseFile(guildId)
     store.patch(guildId, {
       playback: 'stopped',
       track: null,
@@ -248,6 +325,7 @@ export async function join(guildId, channelId) {
     } catch {
       cancelPendingLoad(guildId)
       stopStream(guildId)
+      releaseFile(guildId)
       connection.destroy()
       store.patch(guildId, {
         connected: false,
@@ -270,6 +348,7 @@ export function leave(guildId) {
   stopStream(guildId)
   const player = players.get(guildId)
   if (player) player.stop()
+  releaseFile(guildId)
   getVoiceConnection(guildId)?.destroy()
   store.patch(guildId, {
     connected: false,
@@ -284,10 +363,15 @@ export function leave(guildId) {
   })
 }
 
-function startStream(guildId, track, offsetSeconds = 0) {
+function startStream(guildId, track, offsetSeconds = 0, file = null) {
   const session = store.get(guildId)
   const connection = getVoiceConnection(guildId)
   if (!connection) throw new AppError('The voice connection was lost. Reconnect the bot.', 409)
+  // YouTube tracks are read from the downloaded file; everything else by URL.
+  const local = track.pageUrl ? file : null
+  if (track.pageUrl && !local) {
+    throw new AppError('The downloaded audio is no longer available. Play the track again.', 409)
+  }
   const player = ensurePlayer(guildId)
   connection.subscribe(player)
   stopStream(guildId)
@@ -297,10 +381,10 @@ function startStream(guildId, track, offsetSeconds = 0) {
     '-nostdin',
     '-loglevel',
     'error',
-    ...(userAgent ? ['-user_agent', userAgent] : []),
+    ...(!local && userAgent ? ['-user_agent', userAgent] : []),
     ...(offsetSeconds > 0 ? ['-ss', String(offsetSeconds)] : []),
     '-i',
-    track.url,
+    local || track.url,
     '-f',
     's16le',
     '-acodec',
@@ -342,6 +426,7 @@ function startStream(guildId, track, offsetSeconds = 0) {
   const resource = createAudioResource(meter, {
     inputType: StreamType.Raw,
     inlineVolume: true,
+    metadata: { offsetMs: Math.round(offsetSeconds * 1000) },
   })
   if (resource.volume) resource.volume.setVolume(session.muted ? 0 : session.volume)
   player.play(resource)
@@ -357,12 +442,25 @@ export async function playUrl(guildId, input, offsetSeconds = 0) {
   bandwidth.resetSession(guildId)
   spectrum.reset(guildId)
   store.patch(guildId, { loading: true, error: null })
+  let downloaded = null
   try {
-    const resolved = await resolveWithTimeout(
-      guildId,
-      (signal) => (isDemo ? Promise.resolve(demoResolve(input)) : resolveSource(input, signal)),
-    )
-    const { playlist = [], ...track } = resolved
+    const resolved = await resolveWithTimeout(guildId, async (signal) => {
+      if (isDemo) return demoResolve(input)
+      const result = await resolveSource(input, signal)
+      // YouTube tracks are downloaded inside the cancellable load, so a skip,
+      // a stop or the timeout aborts the download and removes the partial file.
+      if (result.pageUrl) {
+        const file = await downloadAudio(result.pageUrl, guildId, signal)
+        if (signal.aborted) {
+          removeTrackFile(file)
+          throw new AppError(LOAD_TIMEOUT_MESSAGE, 504, 'LOAD_TIMEOUT')
+        }
+        result.localFile = file
+      }
+      return result
+    })
+    const { playlist = [], localFile = null, ...track } = resolved
+    downloaded = localFile
 
     if (playlist.length && !offsetSeconds) {
       const current = store.get(guildId).queue
@@ -383,7 +481,11 @@ export async function playUrl(guildId, input, offsetSeconds = 0) {
       }
     }
 
-    if (!isDemo) startStream(guildId, track, offsetSeconds)
+    if (!isDemo) {
+      startStream(guildId, track, offsetSeconds, localFile)
+      // The new track is playing: only now is the previous track's file deleted.
+      adoptFile(guildId, localFile, track.pageUrl)
+    }
 
     store.patch(guildId, {
       loading: false,
@@ -395,6 +497,7 @@ export async function playUrl(guildId, input, offsetSeconds = 0) {
     })
     return track
   } catch (error) {
+    if (downloaded && trackFiles.get(guildId)?.file !== downloaded) removeTrackFile(downloaded)
     const cancelled = error.code === 'LOAD_CANCELLED'
     store.patch(guildId, {
       loading: false,
@@ -429,8 +532,8 @@ export function seek(guildId, seconds) {
   const wasPaused = session.playback === 'paused'
   if (!isDemo) {
     // Seek by reopening the already-resolved stream at an offset, without re-resolving the link.
-    startStream(guildId, session.track, target)
-    if (wasPaused) players.get(guildId)?.pause()
+    startStream(guildId, session.track, target, fileFor(guildId, session.track))
+    if (wasPaused) pauseWhenReady(guildId)
   }
   store.patch(guildId, {
     playback: wasPaused ? 'paused' : 'playing',
@@ -446,9 +549,10 @@ export function pause(guildId) {
   const player = players.get(guildId)
   player?.pause()
   spectrum.reset(guildId)
+  const played = playedMs(guildId)
   store.patch(guildId, {
     playback: 'paused',
-    positionBase: session.positionBase + Date.now() - session.positionStartedAt,
+    positionBase: played ?? session.positionBase + Date.now() - session.positionStartedAt,
   })
 }
 
@@ -473,6 +577,7 @@ export function stop(guildId) {
   })
   players.get(guildId)?.stop()
   stopStream(guildId)
+  releaseFile(guildId)
 }
 
 export function setVolume(guildId, value, muted) {
