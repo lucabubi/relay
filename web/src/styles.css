@@ -1792,9 +1792,11 @@ button:disabled {
 
 .confirm h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 25px;
-  font-weight: 400;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .confirm p {
@@ -1845,10 +1847,11 @@ button:disabled {
 
 .password-dialog h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-size: 25px;
-  font-weight: 400;
-  line-height: 1.2;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
