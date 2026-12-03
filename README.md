@@ -47,7 +47,7 @@ npm run db:reset
 
 ## Project version
 
-Relay is version **v1.1**. The grey version chip in the landing top bar, the owner dashboard (after `administrator console`) and the public dashboard (after `public console`) all read the same value. To change it, edit `RELAY_PROJECT_VERSION` in `web/public/assets/project-version.js` and rebuild with `npm run build`.
+Relay is version **v1.2**. The grey version chip in the landing top bar, the owner dashboard (after `administrator console`) and the public dashboard (after `public console`) all read the same value. To change it, edit `RELAY_PROJECT_VERSION` in `web/public/assets/project-version.js` and rebuild with `npm run build`.
 
 ## Connect a real Discord app
 
