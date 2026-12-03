@@ -230,8 +230,8 @@ export default function OwnerApp() {
     }
   }, [])
 
-  const loadGuilds = useCallback(async () => {
-    setGuildsLoading(true)
+  const loadGuilds = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setGuildsLoading(true)
     try {
       const data = await request('/guilds')
       const guildList = data.guilds || []
@@ -251,7 +251,7 @@ export default function OwnerApp() {
         return next
       })
     } finally {
-      setGuildsLoading(false)
+      if (!silent) setGuildsLoading(false)
     }
   }, [])
 
@@ -413,7 +413,7 @@ export default function OwnerApp() {
     const guildId = selectedIdRef.current
     if (!guildId) return
     loadState(guildId).catch(() => {})
-    loadGuilds().catch(() => {})
+    loadGuilds({ silent: true }).catch(() => {})
   }, [loadState, loadGuilds])
 
   const handleSocketBandwidth = useCallback((data) => {
