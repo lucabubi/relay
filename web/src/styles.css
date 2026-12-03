@@ -2493,6 +2493,10 @@ button:disabled {
 
 .source-bar-disabled {
   color: var(--muted);
+  /* The deck toggle (32px tall, inset by --s-2) needs this much room inside the
+     source bar; without it the expanded chevron can slide past the bar and
+     overlap the transport below when link playback is turned off. */
+  min-height: 40px;
 }
 
 .volume-label {
