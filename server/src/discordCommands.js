@@ -22,16 +22,18 @@ function dashboardEnabledMessage(publicUrl) {
     `Open the dashboard: ${publicUrl}`,
     '',
     'This is a public console: anyone with the link can open it.',
-    'The specific actions available can be changed in a few seconds by whoever configured the bot from the administrator panel: https://relay.lucabubi.me',
+    'The specific actions available can be changed (in a few seconds) by whoever configured the bot from the administrator panel: https://relay.lucabubi.me',
+    '',
   ].join('\n')
 }
 
 function dashboardDisabledMessage() {
   return [
     '**Public console not enabled**',
-    'To receive the dashboard link, a bot administrator must sign in at https://relay.lucabubi.me and enable the Public console in a few seconds.',
+    'To receive the dashboard link, a bot administrator must sign in at https://relay.lucabubi.me and enable the Public console option.',
     '',
     'Once enabled, run `/dashboard` again to receive the link.',
+    '',
   ].join('\n')
 }
 
