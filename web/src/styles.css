@@ -1063,12 +1063,107 @@ button:disabled {
 /* ---------- Deck ---------- */
 
 .deck {
+  --deck-end-gutter: calc(var(--pad-x) + 40px);
   min-width: 0;
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
 
 .deck-inner {
+  position: relative;
+  min-width: 0;
+}
+
+.deck .source-bar {
+  padding-right: var(--deck-end-gutter);
+}
+
+.deck-toggle {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--pad-x);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--quiet);
+  transition:
+    color var(--m-out) var(--ease-out),
+    transform var(--m-press) var(--ease-out);
+}
+
+.deck-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.deck-toggle:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .deck-toggle:hover {
+    color: var(--signal);
+  }
+}
+
+.deck-chevron {
+  transition: transform var(--m-panel) var(--ease-out);
+}
+
+.deck-toggle[aria-expanded='true'] .deck-chevron {
+  transform: rotate(180deg);
+}
+
+.deck-mini {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: 0;
+  padding: 0 var(--deck-end-gutter) 0 var(--pad-x);
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    height var(--m-panel) var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.deck.is-collapsed .deck-mini {
+  height: 44px;
+  opacity: 1;
+}
+
+.deck-mini-state {
+  flex: none;
+  color: var(--quiet);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.deck-mini-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-collapse {
+  overflow: hidden;
+  transition:
+    height var(--m-panel) var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.deck-collapse-inner {
   min-width: 0;
 }
 
@@ -3325,6 +3420,18 @@ button:disabled {
   .source-queue span,
   .source-play-label {
     display: none;
+  }
+
+  .deck-mini {
+    gap: var(--s-2);
+  }
+
+  .deck-mini-state {
+    display: none;
+  }
+
+  .deck-mini-title {
+    font-size: 12px;
   }
 
   .deck-body {

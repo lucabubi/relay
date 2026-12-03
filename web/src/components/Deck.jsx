@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import SourceCombobox from './SourceCombobox.jsx'
 import Waveform from './Waveform.jsx'
@@ -19,9 +19,19 @@ export default function Deck({
   onFocusChannels,
   features,
 }) {
+  const bodyId = useId()
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem('relay-deck-collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
   const [volume, setVolume] = useState(Math.round((session?.volume ?? 0.7) * 100))
   const [scrub, setScrub] = useState(null)
   const committedVolumeRef = useRef(volume)
+  const collapseRef = useRef(null)
+  const [collapseHeight, setCollapseHeight] = useState(null)
 
   useEffect(() => {
     const next = Math.round(((session?.muted ? 0 : session?.volume ?? 0.7) * 100))
@@ -32,6 +42,19 @@ export default function Deck({
   useEffect(() => {
     setScrub(null)
   }, [session?.track?.url, session?.guildId])
+
+  useEffect(() => {
+    const content = collapseRef.current
+    if (!content) return undefined
+    const measure = () => {
+      const next = content.scrollHeight
+      setCollapseHeight((current) => (current === next ? current : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [])
 
   const connected = Boolean(session?.connected)
   const playing = session?.playback === 'playing'
@@ -55,6 +78,19 @@ export default function Deck({
       : volume <= 66
         ? 'volume'
         : 'volumeHigh'
+  const deckOpen = !collapsed
+
+  function toggleDeck() {
+    setCollapsed((current) => {
+      const next = !current
+      try {
+        window.localStorage.setItem('relay-deck-collapsed', next ? '1' : '0')
+      } catch {
+        // Collapsing still works when storage is unavailable.
+      }
+      return next
+    })
+  }
 
   function commitVolume() {
     if (!canVolume || volume === committedVolumeRef.current) return
@@ -77,28 +113,61 @@ export default function Deck({
   }
 
   return (
-    <section className="deck" aria-label="Audio player" aria-busy={busy}>
+    <section className={`deck${collapsed ? ' is-collapsed' : ''}`} aria-label="Audio player" aria-busy={busy}>
       <div className="deck-inner">
-        {canPlay ? (
-          <SourceCombobox
-            busy={busy}
-            loading={loading}
-            canPlay={canPlay}
-            canQueue={canQueue}
-            onPlay={onPlay}
-            onQueue={onQueue}
-            onPlayback={onPlayback}
-          />
-        ) : (
-          <div className="source-bar source-bar-disabled" role="note">
-            <div className="source-field">
-              <Icon name="link" size={20} className="source-icon" />
-              <span>Link playback is turned off.</span>
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          className="deck-toggle"
+          aria-expanded={deckOpen}
+          aria-controls={bodyId}
+          aria-label={deckOpen ? 'Collapse player' : 'Expand player'}
+          title={deckOpen ? 'Collapse player' : 'Expand player'}
+          onClick={toggleDeck}
+        >
+          <Icon name="chevron" size={16} className="deck-chevron" />
+        </button>
 
-        <div className="deck-body">
+        <div className="deck-mini" aria-hidden={collapsed ? undefined : true}>
+          <span className={`status-dot ${connected ? 'is-online' : ''}`} aria-hidden="true" />
+          <span className="deck-mini-state mono">
+            {playing ? 'Now playing' : paused ? 'Paused' : connected ? 'Ready' : 'Disconnected'}
+          </span>
+          <span
+            className="deck-mini-title"
+            title={track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
+          >
+            {track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
+          </span>
+        </div>
+
+        <div
+          id={bodyId}
+          className="deck-collapse"
+          style={{ height: collapsed ? 0 : (collapseHeight === null ? 'auto' : `${collapseHeight}px`), opacity: collapsed ? 0 : 1 }}
+          aria-hidden={collapsed}
+          inert={collapsed ? '' : undefined}
+        >
+          <div className="deck-collapse-inner" ref={collapseRef}>
+            {canPlay ? (
+              <SourceCombobox
+                busy={busy}
+                loading={loading}
+                canPlay={canPlay}
+                canQueue={canQueue}
+                onPlay={onPlay}
+                onQueue={onQueue}
+                onPlayback={onPlayback}
+              />
+            ) : (
+              <div className="source-bar source-bar-disabled" role="note">
+                <div className="source-field">
+                  <Icon name="link" size={20} className="source-icon" />
+                  <span>Link playback is turned off.</span>
+                </div>
+              </div>
+            )}
+
+            <div className="deck-body">
           <div className="track-block">
             <div className={`artwork ${playing ? 'is-live' : ''}`}>
               {track?.artwork ? (
@@ -241,6 +310,8 @@ export default function Deck({
             ) : (
               <p className="disabled-note">Volume controls are turned off.</p>
             )}
+          </div>
+            </div>
           </div>
         </div>
       </div>
