@@ -3,6 +3,7 @@ import path from 'node:path'
 import { Transform } from 'node:stream'
 import fs from 'node:fs'
 import { ChannelType, Client, Events, GatewayIntentBits } from 'discord.js'
+import { handleInteraction, registerDiscordCommands } from './discordCommands.js'
 import {
   AudioPlayerStatus,
   StreamType,
@@ -122,12 +123,34 @@ export async function startDiscord() {
   client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   })
-  client.once(Events.ClientReady, () => {
+  client.once(Events.ClientReady, async () => {
     console.log(`[discord] connected as ${client.user.tag}`)
+    await registerDiscordCommands(client)
   })
   client.on('error', (error) => console.error('[discord]', error.message))
   client.on('voiceStateUpdate', (oldState, newState) => {
     voiceUpdateHandler(oldState.guild?.id || newState.guild?.id)
+  })
+  client.on(Events.InteractionCreate, async (interaction) => {
+    try {
+      await handleInteraction(interaction)
+    } catch (error) {
+      console.error('[discord] interaction failed:', error.message)
+      if (!interaction.isRepliable()) return
+      const payload = {
+        content: 'An error occurred while running the command.',
+        flags: 64,
+      }
+      try {
+        if (interaction.deferred || interaction.replied) {
+          await interaction.followUp(payload)
+        } else {
+          await interaction.reply(payload)
+        }
+      } catch {
+        // Interaction may have expired or already been acknowledged.
+      }
+    }
   })
   await client.login(config.discord.botToken)
 }

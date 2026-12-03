@@ -102,7 +102,7 @@
       <p class="t-label">Relay legal</p>
       <h1 id="legal-h">Terms of Service</h1>
       <p class="legal-hero__lead">The rules for using Relay, a self-hosted Discord audio bot controlled from a web dashboard and a shared public console.</p>
-      <div class="legal-meta"><span>Last updated 30 November 2026</span><span>Open-source project notice</span></div>
+      <div class="legal-meta"><span>Last updated 3 December 2026</span><span>Open-source project notice</span></div>
       <nav class="legal-toc" aria-label="On this page">
         <a href="#acceptance">1. Acceptance</a>
         <a href="#definitions">2. Definitions</a>
@@ -129,7 +129,7 @@
     <div class="wrap">
       <article class="prose">
         <h2 id="acceptance">1. Acceptance</h2>
-        <p>These Terms of Service (the “Terms”) govern your use of Relay, an open-source, self-hosted, web-controlled Discord audio bot maintained by the GitHub account <a href="https://github.com/lucabubi">lucabubi</a>. By accessing or using Relay at <code>/app</code>, at <code>/public</code>, or through any self-hosted instance, you agree to these Terms. If you do not agree to these Terms, do not use Relay. These Terms apply whether you run an instance yourself or use an instance operated by someone else. The Relay software is licensed under the GNU GPL v3, as described in section 8.</p>
+        <p>These Terms of Service (the “Terms”) govern your use of Relay, an open-source, self-hosted, web-controlled Discord audio bot maintained by the GitHub account <a href="https://github.com/lucabubi">lucabubi</a>. By accessing or using Relay at <code>/app</code>, at <code>/public</code>, through Relay’s Discord commands, or through any self-hosted instance, you agree to these Terms. If you do not agree to these Terms, do not use Relay. These Terms apply whether you run an instance yourself or use an instance operated by someone else. The Relay software is licensed under the GNU GPL v3, as described in section 8.</p>
 
         <h2 id="definitions">2. Definitions</h2>
         <ul>
@@ -138,7 +138,7 @@
           <li><strong>Instance</strong> means a deployment of Relay that you or another person hosts.</li>
           <li><strong>Operator</strong> means the person who operates an Instance. A self-hosted Instance is operated by its owner.</li>
           <li><strong>Owner</strong> means the owner of a Discord server (<code>guild.owner === true</code>) who signs in with Discord at <code>/app</code> and manages that server through Relay.</li>
-          <li><strong>Public link</strong> means the link an Owner copies from <code>/app</code> that provides access to the <code>/public</code> console.</li>
+          <li><strong>Public link</strong> means the link that provides access to the <code>/public</code> console. An Owner can copy it from <code>/app</code>, and a server member can request it with the <code>/dashboard</code> command while the public console is enabled.</li>
           <li><strong>Public console</strong> means the <code>/public</code> interface that can be used through a Public link.</li>
           <li><strong>Content</strong> means the direct links, search terms, and other input you submit for playback.</li>
           <li><strong>Third-party services</strong> means Discord, YouTube, Spotify, direct-link hosts, yt-dlp, and other external services Relay can use to find or play audio.</li>
@@ -153,8 +153,8 @@
 
         <h2 id="owner-controls">4. Owner controls and the public console</h2>
         <p>The <code>/public</code> console is shared. Anyone who has the Public link, and who supplies the password if you set one, can use every control you have enabled. Relay does not create separate accounts or per-person permissions for people using a Public link.</p>
-        <p>You are responsible for deciding which of the 7 shared controls to enable, whether to list your server publicly, whether to set a password, and how you distribute the Public link and password. If you share the link widely or enable powerful controls, other people can use those controls.</p>
-        <p>You can copy the Public link and regenerate its link key to replace an existing link. You can also change the password and the enabled controls. Passwords are hashed with scrypt on the server. Tokens are valid for 12 hours. Public listing is off by default. Treat the Public link and password as access credentials and distribute them accordingly.</p>
+        <p>You are responsible for deciding which of the 7 shared controls to enable, whether to list your server publicly, whether to set a password, and how you distribute the Public link and password. If you share the link widely or enable powerful controls, other people can use those controls. Any member of your Discord server can run the <code>/dashboard</code> command in a server text channel to receive the Public link; the reply is visible only to that member. The public console’s status view is enabled by default; the other six shared controls and public listing are off by default.</p>
+        <p>You can copy the Public link and regenerate its link key to replace an existing link. Regenerating the key does not stop server members from requesting the new link with <code>/dashboard</code> while the public console is enabled. You can also change the password and the enabled controls. Passwords are hashed with scrypt on the server. Tokens are valid for 12 hours. Public listing is off by default. Treat the Public link and password as access credentials and distribute them accordingly.</p>
 
         <h2 id="acceptable-use">5. Acceptable use</h2>
         <p>You must not use Relay to:</p>
@@ -193,7 +193,7 @@
 
         <h2 id="availability">11. Availability, changes, and termination</h2>
         <p>No uptime guarantee is given. Relay is self-hosted: each Instance is operated by its owner, not by a central service controlled by the Maintainer. An Instance may be unavailable, change, or stop at any time. State held in memory resets on restart, and recent bandwidth totals and password hashes are stored in a local SQLite database that is gitignored.</p>
-        <p>You may stop using Relay at any time, disable a Public console by regenerating the link key, remove public listing, or change the shared controls. The Operator of an Instance may suspend or block access to that Instance or a Public console at any time, including for conduct that violates these Terms. The Maintainer may modify, suspend, or discontinue the Relay software or the project repository at any time.</p>
+        <p>You may stop using Relay at any time, disable a Public console by turning off the Public console control, remove public listing, or change the shared controls. The Operator of an Instance may suspend or block access to that Instance or a Public console at any time, including for conduct that violates these Terms. The Maintainer may modify, suspend, or discontinue the Relay software or the project repository at any time.</p>
         <p>When your use of Relay ends, the license granted to you in section 6 ends. Sections that by their nature should continue after termination, including ownership, warranty disclaimers, liability limits, indemnification, and dispute terms, survive termination.</p>
 
         <h2 id="warranty">12. Warranty disclaimer</h2>

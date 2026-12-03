@@ -55,7 +55,7 @@ Relay is version **v1.0**. The grey version chip in the landing top bar, the own
 2. **OAuth2 → Redirects**: add `http://localhost:5173/app` for development, or `<your site>/app` in production. The redirect must point at `/app`, where the dashboard exchanges the code.
 3. **Bot → Reset Token**: copy the bot token.
 4. **Bot → Privileged Gateway Intents**: none of the privileged ones are needed. The app requests `Guilds` and `GuildVoiceStates`.
-5. Invite the bot with `bot` and `applications.commands` scopes and permissions **View Channel + Connect + Speak** (`3146752`). The dashboard's **Invite the bot** link builds this URL from your client ID.
+5. Invite the bot with `bot` and `applications.commands` scopes and permissions **View Channel + Connect + Speak** (`3146752`). The dashboard's **Invite the bot** link builds this URL from your client ID. The `applications.commands` scope is required for the `/dashboard` slash command.
 6. Copy `.env.example` to `.env` and fill in:
 
    ```dotenv
@@ -108,6 +108,15 @@ Two extra settings sit outside those six switches. **Public listing** is off by 
 ## Public console
 
 `/public` opens without a Discord account. Follow a server's public link (`/public?guild=<id>&key=<key>`) or pick a shared server from the list. A slim, full-width registration banner sits above the centred picker — a disc mark, the count, the plain label `total servers where Relay is registered`, and a clock-marked countdown. Like the owner dashboard's top-bar count, it uses the backend's next refresh timestamp for a countdown that runs from `update in 6h` down to `1m`. Inside a server, the `Servers list` button in the top bar returns to the picker; it uses browser history, so the browser Back button also returns to `/public`, and Forward reopens the console. The list can be searched by server name. Beside the picker heading, a separate widget reads `0 bot online / 1 server listed` (singular at zero and one, plural above one), showing how many listed servers have the bot connected at the moment the list was loaded. The list itself does not update without a refresh, so neither does that widget. If a server is missing, the banner asks the visitor to ask the administrator of the server to enable the public listing. The console shows only the controls its owner enabled; disabled actions are hidden or marked unavailable.
+
+### Discord `/dashboard` command
+
+Relay also registers a global `/dashboard` slash command. Any user can run it in a text channel of a server where the bot is present; the reply is **ephemeral** (visible only to the user who ran it).
+
+- **Public console enabled:** the bot replies with the current public console link, clarifies that it is a public console, and notes that the specific actions available can be changed in a few seconds by whoever configured the bot from the administrator panel at `https://relay.lucabubi.me`.
+- **Public console disabled:** the bot replies that a bot administrator must sign in at `https://relay.lucabubi.me`, enable the Public console, and then run `/dashboard` again to receive the link.
+
+The command does not expose passwords or access tokens. The public link uses the current in-memory public key; if the key is regenerated or the server restarts, the old link becomes invalid as usual.
 
 Every browser on that link sees the same session. REST reads and writes are mirrored over Socket.IO rooms (`guild:<id>`), so a move, a queued song, a queue reorder or clear, a volume change or a settings switch appears for everyone immediately. Queued songs show a resolved title, never the raw link. The public key is never included in state broadcasts. Regenerating the link disconnects old sockets on their next subscribe and makes their REST calls fail with 403.
 
