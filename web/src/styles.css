@@ -46,9 +46,20 @@ html {
 }
 
 html,
-body,
+body {
+  height: 100%;
+  /* On iOS the browser changes the visible viewport, so percentage
+     heights can be taller than what is on screen and drags on non-scrolling
+     areas pan the whole page. dvh tracks the visible area, and hiding the
+     document's own scroll keeps the deck pinned to the bottom. */
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 #root {
   height: 100%;
+  height: 100dvh;
 }
 
 body {
@@ -101,6 +112,8 @@ button:disabled {
 
 .sr-only {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   padding: 0;
@@ -307,15 +320,20 @@ button:disabled {
 }
 
 .login-screen {
-  display: grid;
-  place-items: center;
-  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100dvh;
   padding: 32px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--ink);
 }
 
 .login-card {
   width: min(100%, 560px);
+  margin-block: auto;
   padding: var(--s-6) var(--s-7);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -757,6 +775,8 @@ button:disabled {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: var(--s-5) var(--pad-x);
 }
 
@@ -1065,6 +1085,7 @@ button:disabled {
 .deck {
   --deck-end-gutter: calc(var(--pad-x) + 40px);
   min-width: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--line);
   background: var(--surface);
 }
@@ -1902,9 +1923,13 @@ button:disabled {
 
 .boot-error {
   display: grid;
-  place-items: center;
-  min-height: 100%;
+  justify-items: center;
+  align-items: start;
+  height: 100dvh;
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   text-align: center;
 }
 
@@ -1913,6 +1938,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  margin-block: auto;
 }
 
 .boot-error h1 {
