@@ -1131,15 +1131,29 @@ button:disabled {
 @media (hover: hover) and (pointer: fine) {
   .deck-toggle:hover {
     color: var(--signal);
+    background: var(--raised-hover);
   }
 }
 
 .deck-chevron {
   transition: transform var(--m-panel) var(--ease-out);
+  /* Collapsed: chevron points up. Expanded: rotated down. */
+  transform: rotate(180deg);
 }
 
 .deck-toggle[aria-expanded='true'] .deck-chevron {
-  transform: rotate(180deg);
+  transform: rotate(0deg);
+}
+
+/* When the deck is collapsed, the toggle stretches over the whole player bar. */
+.deck.is-collapsed .deck-toggle {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
 }
 
 .deck-mini {

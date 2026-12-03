@@ -124,7 +124,7 @@ export default function Deck({
           title={deckOpen ? 'Collapse player' : 'Expand player'}
           onClick={toggleDeck}
         >
-          <Icon name="chevron" size={16} className="deck-chevron" />
+          <Icon name="chevron" size={20} className="deck-chevron" />
         </button>
 
         <div className="deck-mini" aria-hidden={collapsed ? undefined : true}>
