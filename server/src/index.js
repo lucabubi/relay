@@ -185,6 +185,8 @@ onVoiceUpdate((guildId) => {
 
 setBotGuildResolver(botGuildIds)
 
+store.hydrate()
+
 await startDiscord()
 startPlaybackClock()
 if (isDemo) {

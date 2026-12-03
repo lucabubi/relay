@@ -3,6 +3,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import { DEFAULT_CONTROLS, disablePublicControls } from './features.js'
 import { isDemo } from './config.js'
 import { loadPassword, removePassword, savePassword } from './passwordStore.js'
+import { listPersistedGuildIds, loadPersistedSettings, savePersistedSettings } from './settingsStore.js'
 
 const sessions = new Map()
 const events = new EventEmitter()
@@ -70,8 +71,29 @@ export const store = {
       next.publicListing = false
     }
     sessions.set(guildId, next)
+    // Only the shared public settings survive a restart; runtime playback and
+    // queue state stay in memory only.
+    if (patch.controls || patch.publicListing !== undefined) {
+      savePersistedSettings(guildId, { controls: next.controls, publicListing: Boolean(next.publicListing) })
+    }
     events.emit('change', { guildId, state: this.publicSerialize(next) })
     return next
+  },
+
+  hydrate() {
+    for (const guildId of listPersistedGuildIds()) {
+      const persisted = loadPersistedSettings(guildId)
+      if (!persisted) continue
+      const session = this.get(guildId)
+      const controls = { ...(persisted.controls || DEFAULT_CONTROLS) }
+      if (!controls.status) {
+        session.controls = disablePublicControls(controls)
+        session.publicListing = false
+      } else {
+        session.controls = controls
+        session.publicListing = Boolean(persisted.publicListing)
+      }
+    }
   },
 
   touch(guildId) {
