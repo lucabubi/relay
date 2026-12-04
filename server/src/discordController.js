@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { Transform } from 'node:stream'
 import fs from 'node:fs'
-import { ChannelType, Client, Events, GatewayIntentBits } from 'discord.js'
+import { ActivityType, ChannelType, Client, Events, GatewayIntentBits } from 'discord.js'
 import { handleInteraction, registerDiscordCommands } from './discordCommands.js'
 import {
   AudioPlayerStatus,
@@ -124,6 +124,10 @@ export async function startDiscord() {
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   })
   client.once(Events.ClientReady, async () => {
+    client.user.setPresence({
+      activities: [{ name: '🔗 relay.lucabubi.me', type: ActivityType.Playing }],
+      status: 'online',
+    })
     console.log(`[discord] connected as ${client.user.tag}`)
     await registerDiscordCommands(client)
   })
