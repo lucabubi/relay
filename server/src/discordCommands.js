@@ -1,4 +1,9 @@
-import { MessageFlags, SlashCommandBuilder } from 'discord.js'
+import {
+  ApplicationIntegrationType,
+  InteractionContextType,
+  MessageFlags,
+  SlashCommandBuilder,
+} from 'discord.js'
 import { config } from './config.js'
 import { store } from './store.js'
 
@@ -6,6 +11,8 @@ export const DASHBOARD_COMMAND = new SlashCommandBuilder()
   .setName('dashboard')
   .setDescription('Get the public console link for this server')
   .setDMPermission(false)
+  .setContexts([InteractionContextType.Guild])
+  .setIntegrationTypes([ApplicationIntegrationType.GuildInstall])
 
 export async function registerDiscordCommands(client) {
   try {
