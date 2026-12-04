@@ -107,6 +107,33 @@ function pauseWhenReady(guildId) {
   })
 }
 
+// Sync session when the bot's own voice state changes outside this app (e.g. a
+// user drags the bot to another channel in Discord, or disconnects it).
+function syncBotVoiceState(guildId, channelId) {
+  const session = store.peek(guildId)
+  if (!session) return
+  if (channelId) {
+    if (session.connected && session.channelId === channelId) return
+    store.patch(guildId, { connected: true, channelId, error: null })
+    return
+  }
+  if (!session.connected && !session.channelId) return
+  cancelPendingLoad(guildId)
+  stopStream(guildId)
+  const player = players.get(guildId)
+  if (player) player.stop()
+  releaseFile(guildId)
+  store.patch(guildId, {
+    connected: false,
+    channelId: null,
+    playback: 'stopped',
+    track: null,
+    loading: false,
+    positionBase: 0,
+    positionStartedAt: 0,
+  })
+}
+
 export function onVoiceUpdate(fn) {
   voiceUpdateHandler = fn
 }
@@ -133,7 +160,14 @@ export async function startDiscord() {
   })
   client.on('error', (error) => console.error('[discord]', error.message))
   client.on('voiceStateUpdate', (oldState, newState) => {
-    voiceUpdateHandler(oldState.guild?.id || newState.guild?.id)
+    const guildId = oldState.guild?.id || newState.guild?.id
+    const userId = oldState.id || newState.id
+    // Keep our session in sync when the bot itself is moved/disconnected from
+    // Discord (not through this app), so "Here"/selected channel stays correct.
+    if (guildId && userId && userId === client.user?.id) {
+      syncBotVoiceState(guildId, newState.channelId || null)
+    }
+    voiceUpdateHandler(guildId)
   })
   client.on(Events.InteractionCreate, async (interaction) => {
     try {
