@@ -178,6 +178,20 @@ export function botGuildCount() {
   return client ? client.guilds.cache.size : 0
 }
 
+// Find servers (where the bot is present) where the given user is currently in a
+// voice channel. Used by /dashboard in DMs to infer which server the user means.
+export function voiceGuildsForUser(userId) {
+  if (isDemo || !client || !userId) return []
+  const matches = []
+  for (const guild of client.guilds.cache.values()) {
+    const voice = guild.voiceStates?.cache?.get(userId)
+    if (voice?.channelId) {
+      matches.push({ id: guild.id, name: guild.name })
+    }
+  }
+  return matches
+}
+
 export async function voiceChannels(guildId) {
   if (isDemo) {
     const { demoChannels } = await import('./demo.js')
