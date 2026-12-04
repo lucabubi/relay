@@ -191,7 +191,7 @@
         '</div>' +
         '<div class="cc-links"><a href="/privacy.html">Privacy Policy</a><a href="/cookies.html">Cookie Policy</a></div>' +
       '</section>' +
-      '<button class="cc-reopen" type="button" data-consent-open hidden>Cookie settings</button>' +
+      '<button class="cc-reopen" type="button" data-consent-open hidden>Cookie</button>' +
       '<div class="cc-status" aria-live="polite" aria-atomic="true" data-consent-status></div>'
 
     document.body.appendChild(root)
