@@ -236,7 +236,7 @@ export async function voiceChannels(guildId) {
 
   const collection = await guild.channels.fetch()
   const channels = [...collection.values()]
-    .filter((channel) => channel.type === ChannelType.GuildVoice)
+    .filter((channel) => channel?.type === ChannelType.GuildVoice)
     .sort((a, b) => a.rawPosition - b.rawPosition)
 
   return channels.map((channel) => ({
