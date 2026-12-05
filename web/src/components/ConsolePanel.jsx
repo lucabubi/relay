@@ -309,8 +309,11 @@ export default function ConsolePanel({
                       <p className="field-error" id={slugErrorId} role="alert">{slugError}</p>
                     ) : (
                       <p className="field-help" id={slugHelpId}>
-                        3–40 lowercase letters, numbers or single dashes. Opens at{' '}
-                        <span className="slug-editor-url mono">{slugBase}{draftPreview}</span>
+                        3–40 lowercase letters, numbers or single dashes.{' '}
+                        <span className="slug-opens-at">
+                          Opens at{' '}
+                          <span className="slug-editor-url mono">{slugBase}{draftPreview}</span>
+                        </span>
                       </p>
                     )}
                     <div className="slug-editor-actions">

@@ -3174,6 +3174,15 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* The "Opens at <address>" pair is one unit: when the editor cannot hold the
+   whole line, the pair drops onto the second line instead of splitting, with
+   the address breaking only when it truly cannot fit. */
+.slug-opens-at {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .slug-editor-actions {
   display: flex;
   flex-wrap: wrap;
