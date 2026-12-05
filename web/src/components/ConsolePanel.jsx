@@ -3,24 +3,41 @@ import Icon from './Icon.jsx'
 import FeatureSwitch from './FeatureSwitch.jsx'
 
 const REVEAL_EXIT_MS = 120
+const SLUG_MAX_LENGTH = 40
 
 export default function ConsolePanel({
   on,
   passwordProtected = false,
   publicUrl,
+  slug = null,
+  slugBase = '',
   onToggle,
   onCopy,
   onRegenerate,
+  onSaveSlug,
+  onRemoveSlug,
 }) {
   const id = useId()
   const titleId = `${id}-title`
   const descriptionId = `${id}-description`
   const linkLabelId = `${id}-link-label`
   const urlId = `${id}-url`
+  const slugFieldId = `${id}-slug`
+  const slugHelpId = `${id}-slug-help`
+  const slugErrorId = `${id}-slug-error`
   const showLink = Boolean(on && publicUrl)
   const [linkMounted, setLinkMounted] = useState(showLink)
-  const [linkHeight, setLinkHeight] = useState(0)
-  const linkRef = useRef(null)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [slugError, setSlugError] = useState('')
+  const [actionsHeight, setActionsHeight] = useState(0)
+  const [editorHeight, setEditorHeight] = useState(0)
+  const [swapHold, setSwapHold] = useState(false)
+  const inputRef = useRef(null)
+  const actionsRef = useRef(null)
+  const editorRef = useRef(null)
+  const swapTimerRef = useRef(null)
 
   // The link's visibility follows the props immediately: never wait for an
   // animation frame, which can be delayed while the tab is in the background.
@@ -35,28 +52,100 @@ export default function ConsolePanel({
     return () => clearTimeout(timer)
   }, [showLink])
 
+  // Both layers stay mounted so the swap can animate in either direction. Their
+  // heights drive the shared cell height; measuring them keeps the animation
+  // smooth when the help text wraps or an error line appears.
   useLayoutEffect(() => {
-    const element = linkRef.current
-    if (!linkMounted || !element) return undefined
+    if (!linkMounted) return undefined
+    const actions = actionsRef.current
+    const editor = editorRef.current
+    if (!actions || !editor) return undefined
 
-    // The link field wraps at narrow widths, so its height changes after
-    // mount. Keep the reveal's max-height in sync with the real content.
-    const measure = () => setLinkHeight(element.scrollHeight)
+    const measure = () => {
+      setActionsHeight(actions.offsetHeight)
+      setEditorHeight(editor.offsetHeight)
+    }
     measure()
 
     if (typeof ResizeObserver === 'function') {
       const observer = new ResizeObserver(measure)
-      observer.observe(element)
+      observer.observe(actions)
+      observer.observe(editor)
       return () => observer.disconnect()
     }
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [linkMounted, showLink, publicUrl])
+  }, [linkMounted])
+
+  useEffect(() => {
+    if (!editing) return undefined
+    const frame = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(frame)
+  }, [editing])
+
+  useEffect(() => () => clearTimeout(swapTimerRef.current), [])
+
+  // The inner swap animates its own height, so the reveal wrapper must not run
+  // its own height transition at the same time: that double easing is what made
+  // the section jump on the first frames. Keep the wrapper's height transition
+  // off until the swap settles, then let it animate normally again.
+  function holdRevealHeight() {
+    setSwapHold(true)
+    clearTimeout(swapTimerRef.current)
+    swapTimerRef.current = setTimeout(() => setSwapHold(false), 260)
+  }
 
   function handleSurfaceClick(event) {
-    if (event.target.closest('a, button, [role="switch"], .console-link')) return
+    if (!(event.target instanceof Element)) return
+    // Only the header row is a toggle surface. Clicks inside the link/editor
+    // block, or in the panel padding around it, must not switch the console.
+    if (!event.target.closest('.console-main')) return
+    if (event.target.closest('a, button, input, label, [role="switch"]')) return
     onToggle(!on)
   }
+
+  function startEditing() {
+    setDraft(slug || '')
+    setSlugError('')
+    setEditing(true)
+  }
+
+  function cancelEditing() {
+    if (saving) return
+    holdRevealHeight()
+    setEditing(false)
+    setDraft('')
+    setSlugError('')
+  }
+
+  function handleDraftChange(event) {
+    setDraft(event.target.value.toLowerCase())
+    if (slugError) setSlugError('')
+  }
+
+  async function handleSlugSubmit(event) {
+    event.preventDefault()
+    if (saving) return
+    const next = draft.trim().replace(/\s+/g, '-')
+    if (!next) {
+      setSlugError('Choose a name for the permanent link.')
+      return
+    }
+    setSaving(true)
+    setSlugError('')
+    try {
+      await onSaveSlug(next)
+      holdRevealHeight()
+      setEditing(false)
+      setDraft('')
+    } catch (error) {
+      setSlugError(error?.message || 'Could not save this link.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const draftPreview = draft.trim().replace(/\s+/g, '-') || 'your-name'
 
   return (
     <section
@@ -97,16 +186,21 @@ export default function ConsolePanel({
 
       {linkMounted && (
         <div
-          className={`console-reveal${showLink ? ' is-visible' : ''}`}
-          style={{ maxHeight: showLink ? `${linkHeight}px` : 0 }}
+          className={`console-reveal${showLink ? ' is-visible' : ''}${editing || swapHold ? ' is-swapping' : ''}`}
           aria-hidden={!showLink}
           inert={!showLink}
         >
-          <div className="console-link" ref={linkRef}>
+          <div className="console-link">
             <div className="console-link-content">
               <div className="access-link-head">
-                <span id={linkLabelId} className="link-label">Public link</span>
-                <span>Share this link with anyone on the server.</span>
+                <span id={linkLabelId} className="link-label">
+                  {slug ? 'Permanent link' : 'Public link'}
+                </span>
+                <span>
+                  {slug
+                    ? 'A fixed address that keeps working after a restart.'
+                    : 'Share this link with anyone on the server.'}
+                </span>
               </div>
               <div className="link-field">
                 <div className="link-input-wrap">
@@ -131,13 +225,109 @@ export default function ConsolePanel({
                     <Icon name="external" size={15} />
                   </a>
                 </div>
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  onClick={onRegenerate}
+              </div>
+
+              <div
+                className={`slug-swap${editing ? ' is-editing' : ''}`}
+                style={actionsHeight && editorHeight
+                  ? { height: editing ? editorHeight : actionsHeight }
+                  : undefined}
+              >
+                <div
+                  className="slug-swap-layer slug-swap-actions"
+                  ref={actionsRef}
+                  aria-hidden={editing}
+                  inert={editing}
                 >
-                  Regenerate link
-                </button>
+                  <div className="link-actions">
+                    {slug ? (
+                      <>
+                        <button type="button" className="button button-quiet" onClick={startEditing}>
+                          <Icon name="link" size={14} />
+                          Change name
+                        </button>
+                        <button
+                          type="button"
+                          className="button-text button-text-danger"
+                          onClick={onRemoveSlug}
+                        >
+                          Remove permanent link
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="button button-quiet" onClick={startEditing}>
+                          <Icon name="link" size={14} />
+                          Customize link
+                        </button>
+                        <button type="button" className="button-text" onClick={onRegenerate}>
+                          Regenerate link
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className="slug-swap-layer slug-swap-editor"
+                  ref={editorRef}
+                  aria-hidden={!editing}
+                  inert={!editing}
+                >
+                  <form className="slug-editor" onSubmit={handleSlugSubmit}>
+                    <label className="slug-editor-label" htmlFor={slugFieldId}>
+                      Custom name
+                    </label>
+                    <div
+                      className={`slug-editor-field${slugError ? ' is-invalid' : ''}`}
+                      onMouseDown={(event) => {
+                        if (event.target === inputRef.current) return
+                        event.preventDefault()
+                        inputRef.current?.focus()
+                      }}
+                    >
+                      <span className="slug-editor-prefix mono" aria-hidden="true">
+                        {slugBase}
+                      </span>
+                      <span className="slug-editor-divider" aria-hidden="true" />
+                      <input
+                        id={slugFieldId}
+                        ref={inputRef}
+                        className="slug-editor-input"
+                        type="text"
+                        value={draft}
+                        onChange={handleDraftChange}
+                        placeholder="midnight-lounge"
+                        maxLength={SLUG_MAX_LENGTH}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        aria-invalid={slugError ? 'true' : undefined}
+                        aria-describedby={slugError ? slugErrorId : slugHelpId}
+                      />
+                    </div>
+                    {slugError ? (
+                      <p className="field-error" id={slugErrorId} role="alert">{slugError}</p>
+                    ) : (
+                      <p className="field-help" id={slugHelpId}>
+                        3–40 lowercase letters, numbers or single dashes. Opens at{' '}
+                        <span className="slug-editor-url mono">{slugBase}{draftPreview}</span>
+                      </p>
+                    )}
+                    <div className="slug-editor-actions">
+                      <button type="submit" className="button button-primary" disabled={saving}>
+                        {saving ? 'Saving…' : slug ? 'Update link' : 'Save permanent link'}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-quiet"
+                        onClick={cancelEditing}
+                        disabled={saving}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             </div>
           </div>

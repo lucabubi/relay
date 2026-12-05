@@ -11,7 +11,7 @@ Relay gives a Discord server one shared place to control audio. Owners sign in w
 Relay's publicly accessible pages.
 
 - [Landing page](https://relay.lucabubi.me/): Relay: what's your favourite song? — the product introduction and the shared listening board.
-- [Public console](https://relay.lucabubi.me/public): The live control page listeners see; no Discord login required, opened through a shared public link or the public server list, gated by the owner's toggles and optional password.
+- [Public console](https://relay.lucabubi.me/public): The live control page listeners see; no Discord login required, opened through a shared public link — a random link or a permanent custom address such as `/public/midnight-lounge` — or the public server list, gated by the owner's toggles and optional password.
 - [Privacy Policy](https://relay.lucabubi.me/privacy.html): What Relay stores, why it stores it, who receives it, and the choices you have.
 - [Terms of Service](https://relay.lucabubi.me/terms.html): The rules for using Relay, including owner controls, the public console, acceptable use, and the GNU GPL v3 license.
 - [Cookie Policy](https://relay.lucabubi.me/cookies.html): Which cookies and similar technologies Relay uses, including the Google Tag Manager container, and how to control them.

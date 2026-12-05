@@ -45,6 +45,69 @@ export const DEFAULT_CONTROLS = Object.fromEntries(
 export const PASSWORD_MIN_LENGTH = 4
 export const PASSWORD_MAX_LENGTH = 128
 
+export const PUBLIC_SLUG_MIN_LENGTH = 3
+export const PUBLIC_SLUG_MAX_LENGTH = 40
+export const PUBLIC_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/
+
+// Names that would clash with a top-level page, an API route or a generated
+// asset if they ever became path segments. Keep this list lowercase.
+export const RESERVED_PUBLIC_SLUGS = new Set([
+  'admin',
+  'administrator',
+  'api',
+  'app',
+  'assets',
+  'auth',
+  'console',
+  'cookies',
+  'dashboard',
+  'error',
+  'favicon',
+  'install-count',
+  'landing',
+  'manifest',
+  'privacy',
+  'public',
+  'robots',
+  'servers',
+  'sitemap',
+  'socket',
+  'socket.io',
+  'terms',
+])
+
+export function validatePublicSlug(input) {
+  if (typeof input !== 'string' || !input.trim()) {
+    throw new AppError('Choose a name for the permanent link.', 400, 'SLUG_INVALID')
+  }
+  const slug = input.trim().toLowerCase()
+  if (slug.length < PUBLIC_SLUG_MIN_LENGTH) {
+    throw new AppError(
+      `Use at least ${PUBLIC_SLUG_MIN_LENGTH} characters for the link name.`,
+      400,
+      'SLUG_INVALID',
+    )
+  }
+  if (slug.length > PUBLIC_SLUG_MAX_LENGTH) {
+    throw new AppError(
+      `Use no more than ${PUBLIC_SLUG_MAX_LENGTH} characters for the link name.`,
+      400,
+      'SLUG_INVALID',
+    )
+  }
+  if (!PUBLIC_SLUG_PATTERN.test(slug) || slug.includes('--')) {
+    throw new AppError(
+      'Use only lowercase letters, numbers and single dashes, starting and ending with a letter or number.',
+      400,
+      'SLUG_INVALID',
+    )
+  }
+  if (RESERVED_PUBLIC_SLUGS.has(slug)) {
+    throw new AppError('That name is reserved. Choose another one.', 400, 'SLUG_RESERVED')
+  }
+  return slug
+}
+
 export function validatePassword(input) {
   if (typeof input !== 'string') throw new AppError('Enter a password to continue.', 400)
   const password = input.trim()

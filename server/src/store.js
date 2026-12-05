@@ -29,6 +29,7 @@ function empty(guildId) {
   return {
     guildId,
     publicKey: newPublicKey(),
+    publicSlug: null,
     controls: { ...DEFAULT_CONTROLS },
     publicListing: false,
     connected: false,
@@ -73,8 +74,16 @@ export const store = {
     sessions.set(guildId, next)
     // Only the shared public settings survive a restart; runtime playback and
     // queue state stay in memory only.
-    if (patch.controls || patch.publicListing !== undefined) {
-      savePersistedSettings(guildId, { controls: next.controls, publicListing: Boolean(next.publicListing) })
+    if (
+      patch.controls
+      || patch.publicListing !== undefined
+      || patch.publicSlug !== undefined
+    ) {
+      savePersistedSettings(guildId, {
+        controls: next.controls,
+        publicListing: Boolean(next.publicListing),
+        publicSlug: next.publicSlug || null,
+      })
     }
     events.emit('change', { guildId, state: this.publicSerialize(next) })
     return next
@@ -85,6 +94,7 @@ export const store = {
       const persisted = loadPersistedSettings(guildId)
       if (!persisted) continue
       const session = this.get(guildId)
+      session.publicSlug = persisted.publicSlug || null
       const controls = { ...(persisted.controls || DEFAULT_CONTROLS) }
       if (!controls.status) {
         session.controls = disablePublicControls(controls)
@@ -131,6 +141,18 @@ export const store = {
   regeneratePublicKey(guildId) {
     const key = newPublicKey()
     this.patch(guildId, { publicKey: key, accessTokens: new Map() })
+    return key
+  },
+
+  setPublicSlug(guildId, slug) {
+    this.patch(guildId, { publicSlug: slug || null })
+  },
+
+  // Removing the permanent link returns the server to the random key link.
+  // Rotate the key too so the old custom address and every open session stop.
+  clearPublicSlug(guildId) {
+    const key = newPublicKey()
+    this.patch(guildId, { publicSlug: null, publicKey: key, accessTokens: new Map() })
     return key
   },
 

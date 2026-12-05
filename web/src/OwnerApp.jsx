@@ -141,6 +141,8 @@ export default function OwnerApp() {
     publicUrl: '',
     passwordProtected: false,
     publicListing: false,
+    slug: null,
+    slugBase: '',
   })
   const [bandwidthHistory, setBandwidthHistory] = useState([])
   const [inviteUrl, setInviteUrl] = useState(null)
@@ -189,6 +191,8 @@ export default function OwnerApp() {
       publicUrl: data.publicUrl || '',
       passwordProtected: Boolean(data.passwordProtected),
       publicListing: Boolean(data.publicListing),
+      slug: data.slug || null,
+      slugBase: data.slugBase || '',
     })
   }, [])
 
@@ -199,7 +203,14 @@ export default function OwnerApp() {
     setView({ channels: [], session: noSession })
     setControls(emptyControls())
     setControlDetails({})
-    setSettings({ key: null, publicUrl: '', passwordProtected: false, publicListing: false })
+    setSettings({
+      key: null,
+      publicUrl: '',
+      passwordProtected: false,
+      publicListing: false,
+      slug: null,
+      slugBase: '',
+    })
     clearBandwidth(guildId)
     setBandwidthHistory([])
     setBusy(false)
@@ -580,6 +591,52 @@ export default function OwnerApp() {
     )
   }, [selectedId, askToConfirm, applyControls, applySettings, notify, loadSettings])
 
+  const handleSaveSlug = useCallback(async (slug) => {
+    const guildId = selectedId
+    if (!guildId) throw new Error('Choose a server first.')
+    settingsSeq.current += 1
+    const seq = settingsSeq.current
+    try {
+      const data = await request(`/guilds/${encodeURIComponent(guildId)}/slug`, {
+        method: 'PUT',
+        body: { slug },
+      })
+      if (guildId !== selectedIdRef.current || seq !== settingsSeq.current) return
+      applySettings(data)
+      notify('Permanent link saved.', 'success')
+    } catch (error) {
+      if (guildId !== selectedIdRef.current || seq !== settingsSeq.current) throw error
+      if (error.status === 403) loadSettings(guildId).catch(() => {})
+      throw error
+    }
+  }, [selectedId, applySettings, notify, loadSettings])
+
+  const handleRemoveSlug = useCallback(() => {
+    const guildId = selectedId
+    if (!guildId) return
+    askToConfirm(
+      'Remove the permanent link?',
+      'The custom address stops working right away. Relay goes back to a random public link you can copy again.',
+      async () => {
+        settingsSeq.current += 1
+        const seq = settingsSeq.current
+        try {
+          const data = await request(`/guilds/${encodeURIComponent(guildId)}/slug`, {
+            method: 'DELETE',
+          })
+          if (guildId !== selectedIdRef.current || seq !== settingsSeq.current) return
+          applySettings(data)
+          notify('Permanent link removed.', 'success')
+        } catch (error) {
+          if (guildId !== selectedIdRef.current || seq !== settingsSeq.current) return
+          notify(error.message)
+          loadSettings(guildId).catch(() => {})
+        }
+      },
+      { cancelLabel: 'Keep link', confirmLabel: 'Remove link', tone: 'danger' },
+    )
+  }, [selectedId, askToConfirm, applySettings, notify, loadSettings])
+
   const handlePasswordEnable = useCallback(async (password) => {
     const guildId = selectedId
     if (!guildId) throw new Error('Choose a server first.')
@@ -793,12 +850,17 @@ export default function OwnerApp() {
             ) : (
               <div className="content-grid owner-grid">
                 <ConsolePanel
+                  key={`console-${guild?.id || 'none'}`}
                   on={Boolean(controls.status)}
                   passwordProtected={Boolean(settings.passwordProtected)}
                   publicUrl={settings.publicUrl}
+                  slug={settings.slug}
+                  slugBase={settings.slugBase}
                   onToggle={(value) => handleToggle('status', value)}
                   onCopy={handleCopy}
                   onRegenerate={handleRegenerate}
+                  onSaveSlug={handleSaveSlug}
+                  onRemoveSlug={handleRemoveSlug}
                 />
                 <ListingPanel
                   listed={Boolean(settings.publicListing)}
@@ -806,7 +868,7 @@ export default function OwnerApp() {
                   onToggle={handleListingToggle}
                 />
                 <OwnerSettings
-                  key={guild?.id || 'none'}
+                  key={`settings-${guild?.id || 'none'}`}
                   controls={controls}
                   details={controlDetails}
                   consoleOn={Boolean(controls.status)}

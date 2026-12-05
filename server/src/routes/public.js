@@ -16,6 +16,7 @@ import {
 } from '../discordController.js'
 import { FEATURE_DEFS, PASSWORD_MAX_LENGTH } from '../features.js'
 import { store } from '../store.js'
+import { guildIdForSlug } from '../settingsStore.js'
 import { bandwidth } from '../bandwidth.js'
 import { AppError, toErrorResponse } from '../errors.js'
 import { installCountSnapshot } from '../installCount.js'
@@ -49,6 +50,22 @@ const verifyAttempts = new Map()
 function controlLabel(id) {
   const feature = FEATURE_DEFS.find((item) => item.id === id)
   return feature ? feature.label : 'That control'
+}
+
+function publicServer(guildId, session) {
+  const guild = botGuilds().find((item) => item.id === guildId)
+    || { id: guildId, name: 'this server', icon: null }
+  return {
+    id: guildId,
+    name: guild.name,
+    key: session.publicKey,
+    slug: session.publicSlug || null,
+    iconUrl: iconUrl(guild),
+    passwordProtected: Boolean(session.password),
+    controls: { ...session.controls },
+    playback: session.playback,
+    connected: session.connected,
+  }
 }
 
 function attemptKey(req) {
@@ -113,19 +130,20 @@ router.get('/servers', (req, res) => {
     if (guild.botPresent === false) continue
     const session = store.get(guild.id)
     if (!session.controls.status || !session.publicListing) continue
-    servers.push({
-      id: guild.id,
-      name: guild.name,
-      key: session.publicKey,
-      iconUrl: iconUrl(guild),
-      passwordProtected: Boolean(session.password),
-      controls: { ...session.controls },
-      playback: session.playback,
-      connected: session.connected,
-    })
+    servers.push(publicServer(guild.id, session))
   }
   res.json({ servers })
 })
+
+router.get('/resolve/:slug', asyncRoute(async (req, res) => {
+  const slug = String(req.params.slug || '').trim().toLowerCase()
+  const guildId = guildIdForSlug(slug)
+  const session = guildId ? store.peek(guildId) : null
+  if (!guildId || !session || session.publicSlug !== slug || !session.controls.status) {
+    throw new AppError('This link is invalid or no longer active.', 404, 'INVALID_LINK')
+  }
+  res.json({ server: publicServer(guildId, session) })
+}))
 
 router.post('/:guildId/verify', asyncRoute(async (req, res) => {
   const { guildId } = req.params

@@ -5,7 +5,6 @@ import {
   requireAuth,
   userGuilds,
 } from '../auth.js'
-import { config } from '../config.js'
 import {
   voiceChannels,
   join,
@@ -19,8 +18,10 @@ import {
   abortLoad,
   setVolume,
 } from '../discordController.js'
-import { validateControls, validatePassword } from '../features.js'
+import { validateControls, validatePassword, validatePublicSlug } from '../features.js'
 import { store } from '../store.js'
+import { publicSlugBase, publicUrl } from '../publicLink.js'
+import { isSlugAvailable } from '../settingsStore.js'
 import { bandwidth } from '../bandwidth.js'
 import { AppError, toErrorResponse } from '../errors.js'
 import { revokeStaleGuildSockets } from '../socketAuth.js'
@@ -37,7 +38,9 @@ function settingsPayload(guildId) {
     passwordProtected: Boolean(session.password),
     publicListing: Boolean(session.publicListing),
     key: session.publicKey,
-    publicUrl: `${config.clientUrl}/public?guild=${guildId}&key=${session.publicKey}`,
+    publicUrl: publicUrl(guildId, session),
+    slug: session.publicSlug || null,
+    slugBase: publicSlugBase(),
   }
 }
 
@@ -130,6 +133,38 @@ router.post(
     store.emitControls(guildId)
     await revokeStaleGuildSockets(guildId)
     res.json(settingsPayload(guildId))
+  }),
+)
+
+router.put(
+  '/:guildId/slug',
+  asyncRoute(async (req, res) => {
+    const { guildId } = req.params
+    await assertGuildAccess(req.auth, guildId)
+    const slug = validatePublicSlug(req.body?.slug)
+    const session = store.get(guildId)
+    if (!session.controls.status) {
+      throw new AppError('Turn on Public console before setting a permanent link.')
+    }
+    if (session.publicSlug === slug) return res.json(settingsPayload(guildId))
+    if (!isSlugAvailable(slug, guildId)) {
+      throw new AppError('That link is already in use. Choose another name.', 409, 'SLUG_TAKEN')
+    }
+    store.setPublicSlug(guildId, slug)
+    return res.json(settingsPayload(guildId))
+  }),
+)
+
+router.delete(
+  '/:guildId/slug',
+  asyncRoute(async (req, res) => {
+    const { guildId } = req.params
+    await assertGuildAccess(req.auth, guildId)
+    if (!store.get(guildId).publicSlug) return res.json(settingsPayload(guildId))
+    store.clearPublicSlug(guildId)
+    store.emitControls(guildId)
+    await revokeStaleGuildSockets(guildId)
+    return res.json(settingsPayload(guildId))
   }),
 )
 

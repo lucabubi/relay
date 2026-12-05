@@ -4,8 +4,8 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from 'discord.js'
-import { config } from './config.js'
 import { store } from './store.js'
+import { publicUrl as buildPublicUrl } from './publicLink.js'
 import { voiceGuildsForUser } from './discordController.js'
 
 export const DASHBOARD_COMMAND = new SlashCommandBuilder()
@@ -69,8 +69,7 @@ function dashboardAmbiguousMessage(names) {
 function replyDashboardForGuild(guildId, guildName) {
   const session = store.get(guildId)
   if (session.controls?.status) {
-    const publicUrl = `${config.clientUrl}/public?guild=${guildId}&key=${session.publicKey}`
-    return dashboardEnabledMessage(publicUrl, guildName)
+    return dashboardEnabledMessage(buildPublicUrl(guildId, session), guildName)
   }
   return dashboardDisabledMessage(guildName)
 }

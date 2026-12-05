@@ -1,12 +1,12 @@
 # relay
 
-A web-controlled Discord audio bot with two interfaces. Server owners sign in with Discord and use the main dashboard at `/app` to move the bot, play audio and choose which controls to share. Anyone with the server's public link can use the live console at `/public` — no Discord login required.
+A web-controlled Discord audio bot with two interfaces. Server owners sign in with Discord and use the main dashboard at `/app` to move the bot, play audio and choose which controls to share. Anyone with a server's public link can use the live console at `/public` — no Discord login required. Each server starts with a random link and can switch to a permanent custom address such as `/public/midnight-lounge` that survives restarts.
 
 ## Stack
 
 - **Backend** — Node.js, Express, Socket.IO, discord.js, `@discordjs/voice`, yt-dlp, ffmpeg
 - **Frontend** — React 19, Vite, plain CSS
-- **Auth** — Discord OAuth2 (`identify guilds`), signed httpOnly session cookie, per-server public link keys
+- **Auth** — Discord OAuth2 (`identify guilds`), signed httpOnly session cookie, per-server public link keys with optional permanent addresses
 
 ## Run it
 
@@ -29,7 +29,7 @@ Node 22.5+ is required for the built-in `node:sqlite` module. `yt-dlp-exec` down
 
 ## Database
 
-Relay stores only runtime data in SQLite: daily bandwidth totals and public-link password hashes. The whole `data/` directory (and every `*.sqlite`/`*.db` file) is intentionally gitignored, so a fresh clone contains no database and no user data.
+Relay stores only runtime data in SQLite: daily bandwidth totals and public-link password hashes. Shared public settings — enabled controls, the public listing flag and an optional permanent link name — live in JSON files under `data/settings/<guildId>.json`. The whole `data/` directory (and every `*.sqlite`/`*.db` file) is intentionally gitignored, so a fresh clone contains no database, no settings and no user data.
 
 The schema is tracked in `server/db/schema.sql`. The server applies it on startup, so the first `npm run dev` or `npm start` creates the empty database automatically. You can also create it explicitly, without starting the server:
 
@@ -81,14 +81,14 @@ The main dashboard lists only servers you **own**. Ownership is read from Discor
 - cancel a link that is taking too long to load; loading is also aborted automatically after 30 seconds with an error popup;
 - pause, resume, stop or skip to the next queued song; tracks advance on their own when they finish;
 - change volume and mute;
-- copy the server's public console link;
+- copy the server's public console link, or replace it with a permanent custom name;
 - choose whether the server appears in the public server list (off by default; the direct link keeps working);
-- regenerate that link, which invalidates the old one immediately;
+- regenerate the random link, which invalidates the old random address immediately;
 - watch bandwidth for the current track and for today, with a seven-day history.
 
 The public console also shows the current track's bandwidth and transfer rate to everyone on the link. Owner switches never limit the owner's own controls.
 
-The **Public console** panel is on for a newly registered server. Click anywhere on the panel to turn it on or off; the public link block expands and collapses with a short transition and is present only while it is on. Clicking the link field copies it; the icon inside it opens the console in a new tab, with a regenerate button beside it. Turning it off pauses the link, blocks the public state endpoint, and turns off and disables every public control below it.
+The **Public console** panel is on for a newly registered server. Click anywhere on the panel to turn it on or off; the public link block expands and collapses with a short transition and is present only while it is on. Clicking the link field copies it; the icon inside it opens the console in a new tab. **Customize link** swaps the random address for a permanent name under `/public/` (3–40 lowercase letters, numbers and single dashes, unique across Relay); **Change name** and **Remove permanent link** appear once it is set. Without a permanent name, **Regenerate link** rotates the random key beside the field. Turning it off pauses the link, blocks the public state endpoint, and turns off and disables every public control below it.
 
 The **Public controls** panel has six switches, all off until an owner turns them on:
 
@@ -107,7 +107,7 @@ Two extra settings sit outside those six switches. **Public listing** is off by 
 
 ## Public console
 
-`/public` opens without a Discord account. Follow a server's public link (`/public?guild=<id>&key=<key>`) or pick a shared server from the list. A slim, full-width registration banner sits above the centred picker — a disc mark, the count, the plain label `total servers where Relay is registered`, and a clock-marked countdown. Like the owner dashboard's top-bar count, it uses the backend's next refresh timestamp for a countdown that runs from `update in 6h` down to `1m`. Inside a server, the `Servers list` button in the top bar returns to the picker; it uses browser history, so the browser Back button also returns to `/public`, and Forward reopens the console. The list can be searched by server name. Beside the picker heading, a separate widget reads `0 bot online / 1 server listed` (singular at zero and one, plural above one), showing how many listed servers have the bot connected at the moment the list was loaded. The list itself does not update without a refresh, so neither does that widget. If a server is missing, the banner asks the visitor to ask the administrator of the server to enable the public listing. The console shows only the controls its owner enabled; disabled actions are hidden or marked unavailable.
+`/public` opens without a Discord account. Follow a server's public link (`/public?guild=<id>&key=<key>` or a permanent `/public/<name>`) or pick a shared server from the list. A slim, full-width registration banner sits above the centred picker — a disc mark, the count, the plain label `total servers where Relay is registered`, and a clock-marked countdown. Like the owner dashboard's top-bar count, it uses the backend's next refresh timestamp for a countdown that runs from `update in 6h` down to `1m`. Inside a server, the `Servers list` button in the top bar returns to the picker; it uses browser history, so the browser Back button also returns to `/public`, and Forward reopens the console. The list can be searched by server name. Beside the picker heading, a separate widget reads `0 bot online / 1 server listed` (singular at zero and one, plural above one), showing how many listed servers have the bot connected at the moment the list was loaded. The list itself does not update without a refresh, so neither does that widget. If a server is missing, the banner asks the visitor to ask the administrator of the server to enable the public listing. The console shows only the controls its owner enabled; disabled actions are hidden or marked unavailable.
 
 ### Discord `/dashboard` command
 
@@ -116,9 +116,9 @@ Relay also registers a global `/dashboard` slash command. Any user can run it in
 - **Public console enabled:** the bot replies with the current public console link, clarifies that it is a public console, and notes that the specific actions available can be changed in a few seconds by whoever configured the bot from the administrator panel at `https://relay.lucabubi.me`.
 - **Public console disabled:** the bot replies that a bot administrator must sign in at `https://relay.lucabubi.me`, enable the Public console, and then run `/dashboard` again to receive the link.
 
-The command does not expose passwords or access tokens. The public link uses the current in-memory public key; if the key is regenerated or the server restarts, the old link becomes invalid as usual.
+The command does not expose passwords or access tokens. It replies with the permanent address when one is set, otherwise with the random link that carries the current in-memory public key; if that key is regenerated or the server restarts, the old random link becomes invalid as usual. A permanent address resolves to the current key each time it is opened, so it keeps working across key rotations and restarts.
 
-Every browser on that link sees the same session. REST reads and writes are mirrored over Socket.IO rooms (`guild:<id>`), so a move, a queued song, a queue reorder or clear, a volume change or a settings switch appears for everyone immediately. Queued songs show a resolved title, never the raw link. The public key is never included in state broadcasts. Regenerating the link disconnects old sockets on their next subscribe and makes their REST calls fail with 403.
+Every browser on that link sees the same session. REST reads and writes are mirrored over Socket.IO rooms (`guild:<id>`), so a move, a queued song, a queue reorder or clear, a volume change or a settings switch appears for everyone immediately. Queued songs show a resolved title, never the raw link. The public key is never included in state broadcasts. Regenerating the link disconnects old sockets on their next subscribe and makes their REST calls fail with 403; permanent-link visitors resolve the address again and continue with the new key.
 
 ## How audio works
 
@@ -129,7 +129,7 @@ Every browser on that link sees the same session. REST reads and writes are mirr
 - The player's seek bar restarts ffmpeg from the chosen second, or moves the demo clock; seeking follows the **Playback controls** switch on public links.
 - Playlists and albums add every entry to the queue, including the first one. **Queue** adds all songs; **Play** starts the first song immediately and queues the rest with titles from yt-dlp. A playlist with more than 80 songs is rejected before anything is queued.
 - A load is aborted after 30 seconds. The **Cancel** button replaces **Play** while a link is loading and stops that load without showing an error popup. The Skip button is disabled until there is a queued song.
-- Each server has its own player, queue, channel, volume, public key and control switches. State lives in memory and resets on restart.
+- Each server has its own player, queue, channel, volume, public key, optional permanent link name and control switches. Runtime state lives in memory and resets on restart; the shared public settings persist in `data/settings/<guildId>.json`.
 
 Age-restricted, login-gated, region-locked, or DRM-protected media cannot be played. Errors surface in the deck with the resolver's reason.
 
@@ -147,10 +147,12 @@ server/
     discordController.js  Voice connections, players, transport, volume, queue
     sourceResolver.js     Link/search → playable stream metadata
     store.js              Sessions, public keys, control events
+    settingsStore.js      Persisted per-server controls, listing and permanent link name
+    publicLink.js         Builds random and permanent public console URLs
     bandwidth.js          Live rate, session totals, daily SQLite storage
     spectrum.js           PCM frequency bands and live spectrum broadcasts
     demo.js               Credential-free demo data and playback clock
-    routes/               /api/auth, /api/guilds (owner), /api/public (key)
+    routes/               /api/auth, /api/guilds (owner), /api/public (key or permanent name)
 web/public/
   landing.html          Static Discord sign-in page
   error.html            Static 404 page for unknown routes and missing files

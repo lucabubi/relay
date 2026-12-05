@@ -29,9 +29,28 @@ import useTopbarBadgeWrap from './useTopbarBadgeWrap.js'
 const INSTALL_COUNT_REFRESH_MS = 6 * 60 * 60 * 1000
 const NOTICE_DISMISSED_KEY = 'relay.public.noticeDismissed'
 
-function readParams() {
+const PUBLIC_PATH = '/public'
+const PUBLIC_PREFIX = `${PUBLIC_PATH}/`
+
+function decodeSlug(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return ''
+  }
+}
+
+function readRoute() {
   const params = new URLSearchParams(window.location.search)
-  return { guild: params.get('guild') || '', key: params.get('key') || '' }
+  let slug = ''
+  if (window.location.pathname.startsWith(PUBLIC_PREFIX)) {
+    slug = decodeSlug(window.location.pathname.slice(PUBLIC_PREFIX.length)).replace(/\/+$/, '')
+  }
+  return {
+    guild: params.get('guild') || '',
+    key: params.get('key') || '',
+    slug,
+  }
 }
 
 function accessStorageKey(guildId, key) {
@@ -73,8 +92,14 @@ function saveNoticeDismissed() {
   }
 }
 
-function publicUrl({ guild = '', key = '' } = {}) {
+function publicUrl({ guild = '', key = '', slug = '' } = {}) {
   const url = new URL(window.location.href)
+  if (slug) {
+    url.pathname = `${PUBLIC_PATH}/${encodeURIComponent(slug)}`
+    url.search = ''
+    return url
+  }
+  url.pathname = PUBLIC_PATH
   if (guild && key) {
     url.searchParams.set('guild', guild)
     url.searchParams.set('key', key)
@@ -95,8 +120,12 @@ function markInitialHistory(view) {
   window.history.replaceState({ ...(state || {}), ...historyState(view) }, '')
 }
 
-function pushSelection(id, key) {
-  window.history.pushState(historyState('console', true), '', publicUrl({ guild: id, key }))
+function pushSelection(id, key, slug = '') {
+  const url = publicUrl({ guild: id, key, slug })
+  const same = url.pathname === window.location.pathname && url.search === window.location.search
+  const state = historyState('console', true)
+  if (same) window.history.replaceState(state, '', url)
+  else window.history.pushState(state, '', url)
 }
 
 function replaceList() {
@@ -128,9 +157,13 @@ function statusFlag(input) {
 }
 
 export default function PublicApp() {
-  const [initial] = useState(readParams)
+  const [initial] = useState(readRoute)
   const [guildId, setGuildId] = useState(initial.guild)
   const [key, setKey] = useState(initial.key)
+  const [slug, setSlug] = useState(initial.slug)
+  const [resolvedServer, setResolvedServer] = useState(null)
+  const [resolving, setResolving] = useState(Boolean(initial.slug))
+  const [routeError, setRouteError] = useState(null)
   const [access, setAccess] = useState(() => readAccess(initial.guild, initial.key))
   const [pendingServer, setPendingServer] = useState(null)
   const [passwordError, setPasswordError] = useState('')
@@ -153,9 +186,7 @@ export default function PublicApp() {
   const lastErrorRef = useRef('')
 
   const applyRoute = useCallback((previousId) => {
-    const params = readParams()
-    const nextId = params.guild
-    const nextKey = params.key
+    const route = readRoute()
     clearSpectrum(previousId)
     clearBandwidth(previousId)
     setPendingServer(null)
@@ -165,13 +196,17 @@ export default function PublicApp() {
     setControls(emptyControls())
     setControlDetails({})
     setNotShared(false)
-    setGuildId(nextId)
-    setKey(nextKey)
-    setAccess(readAccess(nextId, nextKey))
+    setResolvedServer(null)
+    setRouteError(null)
+    setResolving(Boolean(route.slug))
+    setGuildId(route.slug ? '' : route.guild)
+    setKey(route.slug ? '' : route.key)
+    setSlug(route.slug)
+    setAccess(route.slug ? '' : readAccess(route.guild, route.key))
   }, [])
 
   useEffect(() => {
-    markInitialHistory(initial.guild && initial.key ? 'console' : 'list')
+    markInitialHistory(initial.slug || (initial.guild && initial.key) ? 'console' : 'list')
   }, [initial])
 
   useEffect(() => {
@@ -179,6 +214,36 @@ export default function PublicApp() {
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [applyRoute, guildId])
+
+  // A permanent link carries only the slug. Resolve it to the server and its
+  // current key before the normal load, socket and password flow can start.
+  useEffect(() => {
+    if (!slug || guildId) return undefined
+    let alive = true
+    setResolving(true)
+    setRouteError(null)
+    request(`/public/resolve/${encodeURIComponent(slug)}`)
+      .then((data) => {
+        if (!alive) return
+        const server = data.server
+        if (!server?.id || !server?.key) {
+          throw new Error('This link is invalid or no longer active.')
+        }
+        setResolvedServer(server)
+        setGuildId(server.id)
+        setKey(server.key)
+        setAccess(readAccess(server.id, server.key))
+        setResolving(false)
+      })
+      .catch((error) => {
+        if (!alive) return
+        setResolving(false)
+        setRouteError(error)
+      })
+    return () => {
+      alive = false
+    }
+  }, [slug, guildId])
 
   const notify = useCallback((message, tone = 'error') => {
     const now = Date.now()
@@ -213,18 +278,23 @@ export default function PublicApp() {
     if (action) action()
   }, [confirm])
 
+  const serverForId = useCallback((id) => (
+    resolvedServer?.id === id
+      ? resolvedServer
+      : servers.find((item) => item.id === id) || null
+  ), [resolvedServer, servers])
+
   const promptForPassword = useCallback((id, publicKey) => {
     if (!id || !publicKey) return
     const server = {
-      ...(servers.find((item) => item.id === id)
-        || { id, key: publicKey, name: 'this server' }),
+      ...(serverForId(id) || { id, key: publicKey, name: 'this server' }),
       passwordProtected: true,
     }
     saveAccess(id, publicKey, '')
     setAccess('')
     setPasswordError('')
     setPendingServer(server)
-  }, [servers])
+  }, [serverForId])
 
   const loadServers = useCallback(async () => {
     setServersLoading(true)
@@ -258,6 +328,20 @@ export default function PublicApp() {
     setControlDetails(readControlDetails(session.controls))
   }, [access])
 
+  const restartSlug = useCallback(() => {
+    setResolving(true)
+    setNotShared(false)
+    setRouteError(null)
+    setPendingServer(null)
+    setPasswordError('')
+    setGuildId('')
+    setKey('')
+    setAccess('')
+    setView({ channels: [], session: noSession })
+    setControls(emptyControls())
+    setControlDetails({})
+  }, [])
+
   const handleLoadFailure = useCallback((error) => {
     if (error.code === 'PASSWORD_REQUIRED' && guildId && key) {
       promptForPassword(guildId, key)
@@ -266,11 +350,18 @@ export default function PublicApp() {
       clearBandwidth(guildId)
       return
     }
+    // The permanent address stays the same when the owner rotates the key, so
+    // re-resolve it instead of declaring the shared link dead.
+    if (error.code === 'INVALID_LINK' && slug) {
+      clearBandwidth(guildId)
+      restartSlug()
+      return
+    }
     notify(error.message)
     setNotShared(error.status === 403)
     setView({ channels: [], session: noSession })
     clearBandwidth(guildId)
-  }, [notify, guildId, key, promptForPassword])
+  }, [notify, guildId, key, slug, promptForPassword, restartSlug])
 
   useEffect(() => {
     loadServers().catch((error) => notify(error.message))
@@ -304,16 +395,16 @@ export default function PublicApp() {
 
   useEffect(() => {
     if (!guildId || !key || serversLoading || pendingServer) return
-    const server = servers.find((item) => item.id === guildId)
+    const server = serverForId(guildId)
     if (server?.passwordProtected && !readAccess(guildId, key)) {
       setPasswordError('')
       setPendingServer(server)
     }
-  }, [guildId, key, servers, serversLoading, pendingServer])
+  }, [guildId, key, serverForId, serversLoading, pendingServer])
 
   useEffect(() => {
     if (!guildId || !key || serversLoading || pendingServer) return undefined
-    const protectedServer = servers.find((item) => item.id === guildId)?.passwordProtected
+    const protectedServer = serverForId(guildId)?.passwordProtected
     if (protectedServer && !readAccess(guildId, key)) return undefined
     let alive = true
     setNotShared(false)
@@ -323,7 +414,7 @@ export default function PublicApp() {
     return () => {
       alive = false
     }
-  }, [guildId, key, serversLoading, pendingServer, loadState, handleLoadFailure])
+  }, [guildId, key, serverForId, serversLoading, pendingServer, loadState, handleLoadFailure])
 
   const handleSocketState = useCallback((state) => {
     if (!state) return
@@ -357,9 +448,14 @@ export default function PublicApp() {
       promptForPassword(guildId, key)
       return
     }
+    if (notice?.code === 'INVALID_LINK' && slug) {
+      clearBandwidth(guildId)
+      restartSlug()
+      return
+    }
     if (notice?.code !== 'LOAD_CANCELLED') notify(message)
     if (guildId && key) loadState(guildId, key).catch(() => {})
-  }, [notify, guildId, key, loadState, promptForPassword])
+  }, [notify, guildId, key, slug, loadState, promptForPassword, restartSlug])
 
   const handleSocketVoice = useCallback(() => {
     if (guildId && key) loadState(guildId, key).catch(() => {})
@@ -432,9 +528,13 @@ export default function PublicApp() {
       return
     }
     clearSpectrum(guildId)
-    pushSelection(server.id, server.key)
+    pushSelection(server.id, server.key, server.slug || '')
     setGuildId(server.id)
     setKey(server.key)
+    setSlug(server.slug || '')
+    setResolvedServer(server)
+    setRouteError(null)
+    setResolving(false)
     setAccess(token)
     setView({ channels: [], session: noSession })
     setControls(emptyControls())
@@ -448,6 +548,10 @@ export default function PublicApp() {
     clearBandwidth(guildId)
     setGuildId('')
     setKey('')
+    setSlug('')
+    setResolvedServer(null)
+    setRouteError(null)
+    setResolving(false)
     setAccess('')
     setPendingServer(null)
     setPasswordError('')
@@ -565,9 +669,12 @@ export default function PublicApp() {
   const hasSelection = Boolean(guildId && key)
   const session = view.session
   const channels = view.channels
-  const serverName = servers.find((item) => item.id === guildId)?.name || 'this server'
+  const serverName = serverForId(guildId)?.name || 'this server'
+  const showLink = Boolean(hasSelection || slug)
+  const unavailable = Boolean(routeError) || (hasSelection && notShared)
+  const opening = Boolean(slug) && !hasSelection && resolving
   const enabled = useMemo(() => FEATURE_IDS.filter((id) => controls[id]), [controls])
-  useTopbarBadgeWrap(topbarRef, `${serverName}|${hasSelection}|${session.connected}`)
+  useTopbarBadgeWrap(topbarRef, `${serverName}|${showLink}|${session.connected}`)
 
   return (
     <>
@@ -577,7 +684,7 @@ export default function PublicApp() {
           <h1 className="sr-only">Public audio controls</h1>
           <header className="topbar" ref={topbarRef}>
             <div className="topbar-title">
-              {hasSelection && (
+              {showLink && (
                 <button
                   type="button"
                   className="button button-quiet topbar-back"
@@ -591,14 +698,14 @@ export default function PublicApp() {
               <div className="brand">
                 <Brand />
                 <span className="brand-divider" />
-                <span className="topbar-guild">{hasSelection ? serverName : 'Servers list'}</span>
+                <span className="topbar-guild">{showLink ? serverName : 'Servers list'}</span>
               </div>
             </div>
             <div className="topbar-badges">
               <span className="public-chip mono">public console</span>
               <span className="version-chip mono" title="Relay project version">{PROJECT_VERSION}</span>
             </div>
-            {hasSelection && !notShared && (
+            {hasSelection && !unavailable && (
               <div className="topbar-status">
                 <span className={`status-dot ${session.connected ? 'is-online' : ''}`} />
                 <span className="mono">
@@ -636,7 +743,7 @@ export default function PublicApp() {
               </div>
             )}
 
-            {hasSelection && !notShared && (
+            {hasSelection && !unavailable && (
               <div className="access-strip" role="note" aria-label="Controls shared with you">
                 <span className="access-strip-label">Shared with you</span>
                 {enabled.map((id) => (
@@ -646,10 +753,29 @@ export default function PublicApp() {
             )}
           </div>
 
-          {hasSelection && !notShared && <BandwidthMeter guildId={guildId} />}
+          {hasSelection && !unavailable && <BandwidthMeter guildId={guildId} />}
 
           <div className="content" ref={boardRef}>
-            {!hasSelection ? (
+            {opening ? (
+              <div className="empty-workspace not-shared" role="status">
+                <Icon name="headphones" size={30} />
+                <h2>Opening console…</h2>
+                <p>Following the permanent link.</p>
+              </div>
+            ) : unavailable ? (
+              <div className="empty-workspace not-shared">
+                <Icon name="disc" size={30} />
+                <h2>This link isn't active</h2>
+                <p>
+                  {slug
+                    ? 'The owner may have turned off live sharing or changed the link. Ask them for the current address.'
+                    : 'The owner may have turned off live sharing or replaced the link. Ask them for the current link.'}
+                </p>
+                <button type="button" className="button button-quiet" onClick={showPicker}>
+                  Choose another server
+                </button>
+              </div>
+            ) : !hasSelection ? (
               <div className="public-home">
                 <PublicInstallWidget count={installedServerCount} nextUpdateAt={installCountNextUpdate} />
                 <PublicServerPicker
@@ -658,44 +784,30 @@ export default function PublicApp() {
                   onSelect={selectServer}
                 />
               </div>
-            ) : notShared ? (
-              <div className="empty-workspace not-shared">
-                <Icon name="disc" size={30} />
-                <h2>This link isn't active</h2>
-                <p>
-                  The owner may have turned off live sharing or replaced the link. Ask them for
-                  the current link.
-                </p>
-                <button type="button" className="button button-quiet" onClick={showPicker}>
-                  Choose another server
-                </button>
-              </div>
             ) : (
-              <>
-                <div className="content-grid">
-                  <ChannelBoard
-                    channels={channels}
-                    session={session}
-                    busy={busy}
-                    onJoin={onJoin}
-                    onLeave={onLeave}
-                    canMove={controls.move}
-                    canDisconnect={controls.disconnect}
-                  />
-                  <Queue
-                    items={session.queue || []}
-                    busy={busy}
-                    onRemove={onRemove}
-                    onClear={onClearQueue}
-                    onReorder={onRequeue}
-                    canRemove={controls.queue}
-                  />
-                </div>
-              </>
+              <div className="content-grid">
+                <ChannelBoard
+                  channels={channels}
+                  session={session}
+                  busy={busy}
+                  onJoin={onJoin}
+                  onLeave={onLeave}
+                  canMove={controls.move}
+                  canDisconnect={controls.disconnect}
+                />
+                <Queue
+                  items={session.queue || []}
+                  busy={busy}
+                  onRemove={onRemove}
+                  onClear={onClearQueue}
+                  onReorder={onRequeue}
+                  canRemove={controls.queue}
+                />
+              </div>
             )}
           </div>
 
-          {hasSelection && !notShared && (
+          {hasSelection && !unavailable && (
             <Deck
               session={session}
               busy={busy}

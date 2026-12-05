@@ -281,6 +281,16 @@ button:disabled {
   background: transparent;
 }
 
+.button-text-danger {
+  color: color-mix(in oklab, var(--danger) 78%, var(--text));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-text-danger:hover:not(:disabled) {
+    color: var(--danger);
+  }
+}
+
 .icon-button {
   display: grid;
   place-items: center;
@@ -2667,7 +2677,7 @@ button:disabled {
   grid-column: 1 / -1;
   padding: var(--s-3) var(--panel-x) var(--s-4);
   background-color: var(--surface);
-  cursor: pointer;
+  cursor: default;
   transition:
     border-color var(--m-panel) var(--ease-out),
     background-color var(--m-panel) var(--ease-out);
@@ -2693,10 +2703,19 @@ button:disabled {
 }
 
 .console-main {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-3);
+  /* Bleed the header to the panel edges so the whole area above the divider,
+     including the side padding, is one toggle surface. The negative margins
+     cancel the matching padding and keep the layout height unchanged. */
+  margin: calc(-1 * var(--s-3)) calc(-1 * var(--panel-x));
+  padding: var(--s-3) var(--panel-x);
+  /* Only the header toggles the console, so only it shows the pointer. */
+  cursor: pointer;
 }
 
 .console-copy {
@@ -2727,17 +2746,18 @@ button:disabled {
 }
 
 .console-reveal {
-  max-height: 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
   transform: translateY(-6px);
   transition:
-    max-height var(--m-panel) var(--ease-out),
+    grid-template-rows var(--m-panel) var(--ease-out),
     opacity var(--m-panel) var(--ease-out),
     transform var(--m-panel) var(--ease-out);
 }
 
 .console-reveal.is-visible {
+  grid-template-rows: 1fr;
   opacity: 1;
   transform: translateY(0);
 }
@@ -2746,8 +2766,18 @@ button:disabled {
   transition-duration: var(--m-out);
 }
 
+/* While the link/editor swap runs, its own height transition drives the layout.
+   Blocking the reveal's row transition here prevents two easings stacking and
+   making the first frames jump. Only applies while open so closing the whole
+   console still animates its height. */
+.console-reveal.is-visible.is-swapping {
+  transition-property: opacity, transform;
+}
+
 .console-link {
   display: flow-root;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .console-link-content {
@@ -2932,7 +2962,7 @@ button:disabled {
 
 .link-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--s-2);
 }
@@ -2989,6 +3019,165 @@ button:disabled {
     background: var(--raised);
     color: var(--text);
   }
+}
+
+.link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.link-actions .button-text {
+  margin-left: auto;
+}
+
+/* The actions row and the editor share one cell. The wrapper animates between
+   their measured heights while the two layers cross-fade, so the section opens
+   and closes smoothly instead of swapping content in a single frame. */
+.slug-swap {
+  display: grid;
+  overflow: hidden;
+  transition: height var(--m-panel) var(--ease-out);
+}
+
+.slug-swap-layer {
+  grid-area: 1 / 1;
+  align-self: start;
+  display: flow-root;
+  min-width: 0;
+}
+
+/* Overlap the fades instead of leaving a blank frame: the incoming layer fades
+   in faster than the outgoing one leaves, so the section never dips in opacity
+   while its height is changing. */
+.slug-swap-actions {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.slug-swap-editor {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+.slug-swap.is-editing .slug-swap-actions {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.slug-swap.is-editing .slug-swap-editor {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slug-swap,
+  .slug-swap-actions,
+  .slug-swap-editor {
+    transition: none;
+  }
+}
+
+.slug-editor {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.slug-editor-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.slug-editor-field {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ink);
+  cursor: text;
+}
+
+.slug-editor-field.is-invalid {
+  border-color: var(--danger);
+}
+
+/* The input itself is borderless: the ring belongs to the whole field so the
+   fixed URL and the editable part read as one textbox. Drawing it inside also
+   keeps it clear of the reveal's overflow clip. */
+.slug-editor-field:focus-within {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+.slug-editor-prefix {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--quiet);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+.slug-editor-divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+}
+
+.slug-editor-input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 3ch;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 34px;
+}
+
+.slug-editor-input::placeholder {
+  color: var(--quiet);
+}
+
+.slug-editor-input:focus-visible {
+  outline: none;
+}
+
+.slug-editor .field-help,
+.slug-editor .field-error {
+  margin: 0;
+}
+
+.slug-editor-url {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.slug-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
 }
 
 .access-controls {
@@ -3289,6 +3478,26 @@ button:disabled {
   }
 
   .link-field .button {
+    width: 100%;
+  }
+
+  .link-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .link-actions .button,
+  .link-actions .button-text {
+    width: 100%;
+    min-height: 44px;
+    margin-left: 0;
+  }
+
+  .slug-editor-actions {
+    flex-direction: column-reverse;
+  }
+
+  .slug-editor-actions .button {
     width: 100%;
   }
 
@@ -3626,6 +3835,10 @@ button:disabled {
 
   .source-bar input,
   .link-field-input {
+    font-size: 16px;
+  }
+
+  .slug-editor-input {
     font-size: 16px;
   }
 
