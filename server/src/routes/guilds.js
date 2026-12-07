@@ -1,4 +1,4 @@
-import { Router } from 'express'
+﻿import { Router } from 'express'
 import {
   assertGuildAccess,
   iconUrl,
@@ -27,6 +27,7 @@ import { AppError, toErrorResponse } from '../errors.js'
 import { revokeStaleGuildSockets } from '../socketAuth.js'
 import { installCountSnapshot } from '../installCount.js'
 import { createQueueItems, enrichQueueItem, isLoadingTitle, moveQueueItem } from '../queue.js'
+import { generateQrForSlug, getQrState, readQrImage, triggerQrGeneration } from '../qr.js'
 
 const router = Router()
 const asyncRoute = (fn) => (req, res) => fn(req, res).catch((error) => toErrorResponse(error, res))
@@ -151,6 +152,9 @@ router.put(
       throw new AppError('That link is already in use. Choose another name.', 409, 'SLUG_TAKEN')
     }
     store.setPublicSlug(guildId, slug)
+    const updated = store.get(guildId)
+    // Generate QR in background for the permanent link (no-op if already ready).
+    triggerQrGeneration(slug, guildId, updated)
     return res.json(settingsPayload(guildId))
   }),
 )
@@ -164,7 +168,79 @@ router.delete(
     store.clearPublicSlug(guildId)
     store.emitControls(guildId)
     await revokeStaleGuildSockets(guildId)
+    // Keep QR files on disk so recreating the same slug reuses the image.
     return res.json(settingsPayload(guildId))
+  }),
+)
+
+router.get(
+  '/:guildId/qr',
+  asyncRoute(async (req, res) => {
+    const { guildId } = req.params
+    await assertGuildAccess(req.auth, guildId)
+    const session = store.get(guildId)
+    if (!session.publicSlug) {
+      return res.json({ status: 'unavailable', imageAvailable: false, canRegenerate: false, reason: 'no-slug' })
+    }
+    const userId = req.auth?.id || null
+    const state = getQrState(session.publicSlug, userId)
+    // Auto-trigger only when there is no image yet and no generation in progress.
+    // Do not auto-retry on error here; the user can retry from the popup (and we
+    // avoid a request loop that spams the external service).
+    if (!state.imageAvailable && state.status === 'missing') {
+      triggerQrGeneration(session.publicSlug, guildId, session)
+      return res.json(getQrState(session.publicSlug, userId))
+    }
+    return res.json(state)
+  }),
+)
+
+router.get(
+  '/:guildId/qr/image',
+  asyncRoute(async (req, res) => {
+    const { guildId } = req.params
+    await assertGuildAccess(req.auth, guildId)
+    const session = store.get(guildId)
+    if (!session.publicSlug) throw new AppError('Create a permanent link before viewing its QR code.', 404)
+    const image = readQrImage(session.publicSlug)
+    if (!image) throw new AppError('QR code is not ready yet.', 404, 'QR_NOT_READY')
+    res.setHeader('Content-Type', 'image/png')
+    res.setHeader('Cache-Control', 'no-store')
+    res.send(image)
+  }),
+)
+
+router.post(
+  '/:guildId/qr/regenerate',
+  asyncRoute(async (req, res) => {
+    const { guildId } = req.params
+    await assertGuildAccess(req.auth, guildId)
+    const session = store.get(guildId)
+    if (!session.publicSlug) {
+      throw new AppError('Create a permanent link before generating a QR code.', 400)
+    }
+    const userId = req.auth?.id || null
+    try {
+      const state = await generateQrForSlug(session.publicSlug, guildId, session, { force: true, userId })
+      res.json(state)
+    } catch (error) {
+      if (error?.code === 'QR_RATE_LIMIT') {
+        const state = getQrState(session.publicSlug, userId)
+        return res.status(429).json({
+          ...state,
+          error: error.message,
+          code: error.code,
+        })
+      }
+      const state = getQrState(session.publicSlug, userId)
+      const status = error?.code === 'QR_QUOTA' ? 503 : 502
+      return res.status(status).json({
+        ...state,
+        status: state.imageAvailable ? 'ready' : 'error',
+        error: error?.message || 'QR code generation failed.',
+        code: error?.code || 'QR_ERROR',
+      })
+    }
   }),
 )
 

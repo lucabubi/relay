@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+﻿import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import FeatureSwitch from './FeatureSwitch.jsx'
+import QrDialog from './QrDialog.jsx'
 
 const REVEAL_EXIT_MS = 120
 const SLUG_MAX_LENGTH = 40
@@ -11,11 +12,13 @@ export default function ConsolePanel({
   publicUrl,
   slug = null,
   slugBase = '',
+  guildId = null,
   onToggle,
   onCopy,
   onRegenerate,
   onSaveSlug,
   onRemoveSlug,
+  notify,
 }) {
   const id = useId()
   const titleId = `${id}-title`
@@ -34,6 +37,7 @@ export default function ConsolePanel({
   const [actionsHeight, setActionsHeight] = useState(0)
   const [editorHeight, setEditorHeight] = useState(0)
   const [swapHold, setSwapHold] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   const inputRef = useRef(null)
   const actionsRef = useRef(null)
   const editorRef = useRef(null)
@@ -146,6 +150,10 @@ export default function ConsolePanel({
   }
 
   const draftPreview = draft.trim().replace(/\s+/g, '-') || 'your-name'
+  const qrAvailable = Boolean(slug)
+  const qrTitle = qrAvailable
+    ? 'Show QR code'
+    : 'Create a permanent link to enable the QR code'
 
   return (
     <section
@@ -213,6 +221,17 @@ export default function ConsolePanel({
                     title="Copy public link"
                   >
                     {publicUrl}
+                  </button>
+                  <button
+                    type="button"
+                    className={`link-open link-qr${qrAvailable ? '' : ' is-disabled'}`}
+                    onClick={() => qrAvailable && setQrOpen(true)}
+                    aria-label={qrAvailable ? 'Show QR code' : 'QR code available after creating a permanent link'}
+                    title={qrTitle}
+                    aria-disabled={!qrAvailable}
+                    disabled={!qrAvailable}
+                  >
+                    <Icon name="qr" size={15} />
                   </button>
                   <a
                     className="link-open"
@@ -336,6 +355,15 @@ export default function ConsolePanel({
           </div>
         </div>
       )}
+
+      <QrDialog
+        open={qrOpen}
+        guildId={guildId}
+        slug={slug}
+        publicUrl={publicUrl}
+        onClose={() => setQrOpen(false)}
+        notify={notify}
+      />
     </section>
   )
 }

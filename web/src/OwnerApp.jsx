@@ -851,6 +851,7 @@ export default function OwnerApp() {
               <div className="content-grid owner-grid">
                 <ConsolePanel
                   key={`console-${guild?.id || 'none'}`}
+                  guildId={guild?.id || null}
                   on={Boolean(controls.status)}
                   passwordProtected={Boolean(settings.passwordProtected)}
                   publicUrl={settings.publicUrl}
@@ -861,6 +862,7 @@ export default function OwnerApp() {
                   onRegenerate={handleRegenerate}
                   onSaveSlug={handleSaveSlug}
                   onRemoveSlug={handleRemoveSlug}
+                  notify={notify}
                 />
                 <ListingPanel
                   listed={Boolean(settings.publicListing)}

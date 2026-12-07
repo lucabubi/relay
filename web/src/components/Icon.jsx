@@ -1,4 +1,4 @@
-import React from 'react'
+﻿import React from 'react'
 
 const paths = {
   wave: (
@@ -134,6 +134,27 @@ const paths = {
     <>
       <circle cx="10.5" cy="10.5" r="6.5" />
       <path d="m15.5 15.5 5 5" />
+    </>
+  ),
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="0.8" />
+      <rect x="14" y="3" width="7" height="7" rx="0.8" />
+      <rect x="3" y="14" width="7" height="7" rx="0.8" />
+      <path d="M7 7h.01M17 7h.01M7 17h.01M14 14h3M14 17h1M17 17h4M21 14v1M14 21h3" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M5 20h14" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <path d="M21 3v6h-6" />
     </>
   ),
   github: (

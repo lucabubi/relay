@@ -21,6 +21,7 @@ export const config = {
     botToken: env.DISCORD_BOT_TOKEN || '',
   },
   ffmpegPath: env.FFMPEG_PATH || '',
+  huggingFaceToken: env.HUGGINGFACE_TOKEN || env.HF_TOKEN || '',
 }
 
 export const isDemo =
