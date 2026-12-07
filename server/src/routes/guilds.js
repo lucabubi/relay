@@ -182,7 +182,7 @@ router.get(
     if (!session.publicSlug) {
       return res.json({ status: 'unavailable', imageAvailable: false, canRegenerate: false, reason: 'no-slug' })
     }
-    const userId = req.auth?.id || null
+    const userId = req.auth?.sub || req.auth?.id || null
     const state = getQrState(session.publicSlug, userId)
     // Auto-trigger only when there is no image yet and no generation in progress.
     // Do not auto-retry on error here; the user can retry from the popup (and we
@@ -219,7 +219,7 @@ router.post(
     if (!session.publicSlug) {
       throw new AppError('Create a permanent link before generating a QR code.', 400)
     }
-    const userId = req.auth?.id || null
+    const userId = req.auth?.sub || req.auth?.id || null
     try {
       const state = await generateQrForSlug(session.publicSlug, guildId, session, { force: true, userId })
       res.json(state)

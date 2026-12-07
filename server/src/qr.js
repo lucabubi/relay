@@ -117,12 +117,13 @@ function writeMeta(slug, meta) {
 }
 
 function shouldAutoRetry(meta, hasImage) {
-  if (hasImage) return false
   const status = meta?.status
   if (status === 'pending') {
-    // Stale pending (e.g. crash) older than 2 minutes: allow retry.
-    return typeof meta?.startedAt === 'number' && (Date.now() - meta.startedAt > 2 * 60_000)
+    // Stale pending (e.g. crash or server restart): allow recovery/retry.
+    const startedAt = typeof meta?.startedAt === 'number' ? meta.startedAt : 0
+    return !startedAt || Date.now() - startedAt > 2 * 60_000
   }
+  if (hasImage) return false
   if (status === 'error') {
     const failedAt = typeof meta?.failedAt === 'number' ? meta.failedAt : 0
     // Backoff auto-retries to avoid hammering when Space is down/quota-limited.
@@ -158,8 +159,9 @@ export function getQrState(slug, userId = null) {
   }
   let status = meta?.status || (hasImage ? 'ready' : 'missing')
   // Recover from stale "pending" (e.g. server restart/crash during generation).
-  if (!hasImage && status === 'pending' && shouldAutoRetry(meta, hasImage)) {
-    status = 'error'
+  // Keep the previous image usable if one exists.
+  if (status === 'pending' && shouldAutoRetry(meta, hasImage)) {
+    status = hasImage ? 'ready' : 'error'
   }
   const lastGeneratedAt = typeof meta?.lastGeneratedAt === 'number' ? meta.lastGeneratedAt : null
   const lastRegeneratedAt = lastRegenAtForUser(meta, userId)
@@ -405,6 +407,9 @@ export async function generateQrForSlug(slug, guildId, session, { force = false,
 
   const job = (async () => {
     const { prompt, promptIndex } = pickPrompt()
+    const previousByUser = (existing?.lastRegeneratedByUser && typeof existing.lastRegeneratedByUser === 'object')
+      ? { ...existing.lastRegeneratedByUser }
+      : {}
     const pending = {
       status: 'pending',
       slug: safeSlug,
@@ -413,6 +418,8 @@ export async function generateQrForSlug(slug, guildId, session, { force = false,
       promptIndex,
       startedAt: Date.now(),
       lastGeneratedAt: existing?.lastGeneratedAt || null,
+      generatedAt: existing?.generatedAt || null,
+      lastRegeneratedByUser: previousByUser,
       error: null,
     }
     writeMeta(safeSlug, pending)
@@ -422,9 +429,6 @@ export async function generateQrForSlug(slug, guildId, session, { force = false,
       const image = await downloadImage(imageUrl)
       fs.mkdirSync(qrDir, { recursive: true })
       fs.writeFileSync(imagePath(safeSlug), image)
-      const previousByUser = (existing?.lastRegeneratedByUser && typeof existing.lastRegeneratedByUser === 'object')
-        ? { ...existing.lastRegeneratedByUser }
-        : {}
       if (force && userId) {
         previousByUser[userId] = Date.now()
       }

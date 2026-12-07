@@ -19,6 +19,7 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
   const [regenerating, setRegenerating] = useState(false)
   const [state, setState] = useState(null)
   const [imageNonce, setImageNonce] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const pollRef = useRef(null)
 
   const stopPolling = useCallback(() => {
@@ -80,6 +81,14 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
       setRegenerating(false)
     }
   }, [open, stopPolling])
+
+  // Keep the 24h regeneration countdown live while the dialog is open.
+  useEffect(() => {
+    if (!open || typeof state?.nextRegenerateAt !== 'number') return undefined
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(timer)
+  }, [open, state?.nextRegenerateAt])
 
   useEffect(() => {
     if (!open) return undefined
@@ -153,16 +162,20 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
 
   if (!open) return null
 
-  const canRegenerate = Boolean(state?.canRegenerate) && !regenerating && !loading
+  const ready = Boolean(state?.imageAvailable) && state?.status === 'ready'
   const nextAt = typeof state?.nextRegenerateAt === 'number' ? state.nextRegenerateAt : null
-  const waitMs = nextAt ? nextAt - Date.now() : 0
-  const regenLabel = regenerating
-    ? 'Regenerating…'
-    : canRegenerate
-      ? 'Regenerate QR code'
-      : waitMs > 0
-        ? `You can regenerate in ${formatWait(waitMs)}`
-        : 'Regenerate QR code'
+  const waitMs = nextAt ? Math.max(0, nextAt - now) : 0
+  const cooldownActive = ready && waitMs > 0
+  const canRegenerate = ready && !cooldownActive && !regenerating && !loading
+  const regenWait = cooldownActive ? formatWait(waitMs) : null
+  const regenNote = ready && !regenerating && !loading
+    ? cooldownActive
+      ? `You can regenerate this QR code again in ${regenWait}. The limit is once every 24 hours per user.`
+      : 'You can regenerate this QR code once every 24 hours per user.'
+    : null
+  const regenTitle = cooldownActive
+    ? `Next regeneration available in ${regenWait}`
+    : 'Generate a new QR code design'
 
   const imageUrl = state?.imageAvailable
     ? `/api/guilds/${encodeURIComponent(guildId)}/qr/image?v=${imageNonce}`
@@ -264,14 +277,15 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
             className="button button-quiet"
             onClick={handleRegenerate}
             disabled={!canRegenerate}
-            title={regenLabel}
+            title={regenTitle}
+            aria-describedby={regenNote ? 'qr-regen-note' : undefined}
           >
             <Icon name="refresh" size={15} />
-            {regenerating ? 'Regenerating…' : 'Regenerate'}
+            {regenerating ? 'Regenerating…' : cooldownActive ? `Regenerate in ${regenWait}` : 'Regenerate'}
           </button>
         </div>
-        {!canRegenerate && !regenerating && waitMs > 0 && state?.imageAvailable && (
-          <p className="qr-regen-note">You can regenerate this QR code once every 24 hours (per user). Next available in {formatWait(waitMs)}.</p>
+        {regenNote && (
+          <p id="qr-regen-note" className="qr-regen-note">{regenNote}</p>
         )}
       </div>
     </div>
