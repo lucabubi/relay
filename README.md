@@ -66,6 +66,7 @@ Relay is version **v1.2**. The grey version chip in the landing top bar, the own
    DISCORD_REDIRECT_URI=http://localhost:5173/app
    DISCORD_BOT_TOKEN=...
    CLIENT_URL=http://localhost:5173
+   HUGGINGFACE_TOKEN= # optional, for QR code art generation
    ```
 
 7. Restart `npm run dev`. The landing page now opens Discord OAuth.
@@ -88,7 +89,7 @@ The main dashboard lists only servers you **own**. Ownership is read from Discor
 
 The public console also shows the current track's bandwidth and transfer rate to everyone on the link. Owner switches never limit the owner's own controls.
 
-The **Public console** panel is on for a newly registered server. Click anywhere on the panel to turn it on or off; the public link block expands and collapses with a short transition and is present only while it is on. Clicking the link field copies it; the icon inside it opens the console in a new tab. **Customize link** swaps the random address for a permanent name under `/public/` (3–40 lowercase letters, numbers and single dashes, unique across Relay); **Change name** and **Remove permanent link** appear once it is set. Without a permanent name, **Regenerate link** rotates the random key beside the field. Turning it off pauses the link, blocks the public state endpoint, and turns off and disables every public control below it.
+The **Public console** panel is on for a newly registered server. Click anywhere on the panel to turn it on or off; the public link block expands and collapses with a short transition and is present only while it is on. Clicking the link field copies it; the external-link icon opens the console in a new tab. The QR icon (enabled only for a permanent link) opens a popup with the QR code for that permanent link, with **Download** and **Regenerate** actions. QR regeneration is limited to once every 24 hours per user. **Customize link** swaps the random address for a permanent name under `/public/` (3–40 lowercase letters, numbers and single dashes, unique across Relay); **Change name** and **Remove permanent link** appear once it is set. Without a permanent name, **Regenerate link** rotates the random key beside the field. Turning it off pauses the link, blocks the public state endpoint, and turns off and disables every public control below it.
 
 The **Public controls** panel has six switches, all off until an owner turns them on:
 
