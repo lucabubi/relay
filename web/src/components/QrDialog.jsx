@@ -202,7 +202,7 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
           <button
             ref={closeRef}
             type="button"
-            className="button-icon qr-dialog-close"
+            className="qr-dialog-close"
             onClick={onClose}
             aria-label="Close"
             title="Close"

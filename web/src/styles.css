@@ -1799,7 +1799,29 @@ button:disabled {
 .qr-dialog { width: min(100%, 460px); }
 .qr-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
 .qr-dialog-sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.qr-dialog-close { flex: none; margin: -4px -4px 0 0; }
+.qr-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+.qr-dialog-close:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) {
+  .qr-dialog-close:hover {
+    color: var(--text);
+    background: var(--raised-hover);
+  }
+}
 .qr-dialog-body { margin-top: var(--s-4); }
 .qr-preview {
   display: grid;
