@@ -170,8 +170,8 @@ export default function QrDialog({ open, guildId, slug, publicUrl, onClose, noti
   const regenWait = cooldownActive ? formatWait(waitMs) : null
   const regenNote = ready && !regenerating && !loading
     ? cooldownActive
-      ? `You can regenerate this QR code again in ${regenWait}. The limit is once every 24 hours per user.`
-      : 'You can regenerate this QR code once every 24 hours per user.'
+      ? `You can regenerate this QR code again in ${regenWait}. The limit is once every 24 hours.`
+      : 'You can regenerate this QR code once every 24.'
     : null
   const regenTitle = cooldownActive
     ? `Next regeneration available in ${regenWait}`
