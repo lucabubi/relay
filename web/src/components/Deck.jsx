@@ -27,11 +27,22 @@ export default function Deck({
       return false
     }
   })
+  // The collapse container needs overflow:hidden only while collapsed/animating.
+  // When expanded it must allow overflow so the upward search-results menu
+  // (absolutely positioned above the source bar) is not clipped.
+  const [contentVisible, setContentVisible] = useState(() => {
+    try {
+      return window.localStorage.getItem('relay-deck-collapsed') !== '1'
+    } catch {
+      return true
+    }
+  })
   const [volume, setVolume] = useState(Math.round((session?.volume ?? 0.7) * 100))
   const [scrub, setScrub] = useState(null)
   const committedVolumeRef = useRef(volume)
   const collapseRef = useRef(null)
   const [collapseHeight, setCollapseHeight] = useState(null)
+  const collapseHeightRef = useRef(null)
 
   useEffect(() => {
     const next = Math.round(((session?.muted ? 0 : session?.volume ?? 0.7) * 100))
@@ -48,6 +59,7 @@ export default function Deck({
     if (!content) return undefined
     const measure = () => {
       const next = content.scrollHeight
+      collapseHeightRef.current = next
       setCollapseHeight((current) => (current === next ? current : next))
     }
     measure()
@@ -88,6 +100,11 @@ export default function Deck({
       } catch {
         // Collapsing still works when storage is unavailable.
       }
+      // Opening: wait for the height transition to finish before allowing overflow.
+      // Collapsing: hide overflow immediately so content clips during the close.
+      // If we have no measured pixel height yet the browser uses auto height,
+      // so there is no height transition to reveal overflow after.
+      setContentVisible(next ? false : collapseHeightRef.current === null)
       return next
     })
   }
@@ -142,10 +159,15 @@ export default function Deck({
 
         <div
           id={bodyId}
-          className="deck-collapse"
+          className={`deck-collapse${contentVisible ? ' is-open' : ''}`}
           style={{ height: collapsed ? 0 : (collapseHeight === null ? 'auto' : `${collapseHeight}px`), opacity: collapsed ? 0 : 1 }}
           aria-hidden={collapsed}
           inert={collapsed ? '' : undefined}
+          onTransitionEnd={(event) => {
+            if (event.target !== event.currentTarget || event.propertyName !== 'height') return
+            // Only reveal overflow when fully expanded; keep clipped otherwise.
+            setContentVisible(!collapsed)
+          }}
         >
           <div className="deck-collapse-inner" ref={collapseRef}>
             {canPlay ? (

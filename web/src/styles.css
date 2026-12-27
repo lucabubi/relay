@@ -1208,6 +1208,13 @@ button:disabled {
     opacity 160ms var(--ease-out);
 }
 
+/* The search menu opens upward from the source bar. Keep content clipped while
+   collapsed/animating, but allow overflow once fully expanded so the menu is
+   not cut off by the collapse container. */
+.deck-collapse.is-open {
+  overflow: visible;
+}
+
 .deck-collapse-inner {
   min-width: 0;
 }
