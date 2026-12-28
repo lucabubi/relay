@@ -217,7 +217,7 @@ Relay is licensed under the **GNU General Public License v3.0**. See [LICENSE](L
 
 ## Credits
 
-Made with ♥ by [luca](https://github.com/lucabubi).
+Made with ❤ by [luca](https://github.com/lucabubi).
 
 <p align="center">
   <a href="https://relay.lucabubi.me">
