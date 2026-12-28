@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+﻿import React, { useEffect, useRef, useState } from 'react'
+import { Search, Link2, ListPlus, Play, X, Loader2, Disc3 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import useSongSearch, { looksLikeLink } from '../useSongSearch.js'
 
 const INPUT_ID = 'source-input'
@@ -120,17 +122,15 @@ export default function SourceCombobox({
     }
   }
 
-  const inputIcon = looksLikeLink(source) ? 'link' : 'search'
+  const isLink = looksLikeLink(source)
 
   return (
-    <form className="source-bar" onSubmit={submit} ref={formRef}>
-      <div className="source-field">
-        <Icon name={inputIcon} size={20} className="source-icon" />
-        <label className="sr-only" htmlFor={INPUT_ID}>Song link or search term</label>
-        <p className="sr-only" id={HINT_ID}>
-          Paste a link to play it directly, or type at least two characters to search YouTube.
-        </p>
-        <div className="source-input-wrap">
+    <form className="relative flex min-w-0 items-center gap-2" onSubmit={submit} ref={formRef}>
+      <div className="relative min-w-0 flex-1">
+        <div className="flex h-11 items-center gap-2 rounded-xl border bg-background/70 px-3 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40">
+          {isLink ? <Link2 className="size-4 shrink-0 text-muted-foreground" /> : <Search className="size-4 shrink-0 text-muted-foreground" />}
+          <label className="sr-only" htmlFor={INPUT_ID}>Song link or search term</label>
+          <p className="sr-only" id={HINT_ID}>Paste a link to play it directly, or type at least two characters to search YouTube.</p>
           <input
             id={INPUT_ID}
             ref={inputRef}
@@ -140,11 +140,9 @@ export default function SourceCombobox({
             aria-autocomplete="list"
             aria-expanded={showMenu}
             aria-controls={showMenu ? MENU_ID : undefined}
-            aria-activedescendant={
-              showMenu && hasResults && activeIndex >= 0 ? `${LIST_ID}-${activeIndex}` : undefined
-            }
+            aria-activedescendant={showMenu && hasResults && activeIndex >= 0 ? `${LIST_ID}-${activeIndex}` : undefined}
             aria-describedby={HINT_ID}
-            inputMode={inputIcon === 'link' ? 'url' : 'search'}
+            inputMode={isLink ? 'url' : 'search'}
             autoComplete="off"
             spellCheck="false"
             placeholder="Paste a link or search for a song…"
@@ -152,101 +150,102 @@ export default function SourceCombobox({
             onChange={handleChange}
             onFocus={() => setOpen(true)}
             onKeyDown={handleKeyDown}
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
+          {source ? (
+            <button type="button" className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" onClick={clear} aria-label="Clear input">
+              <X className="size-3.5" />
+            </button>
+          ) : null}
         </div>
+
         {showMenu ? (
-          <div className="source-menu" id={MENU_ID}>
+          <div className="absolute bottom-[calc(100%+8px)] left-0 z-30 w-full overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl" id={MENU_ID}>
             {status === 'searching' ? (
-              <div className="source-menu-status" role="status">
-                <span className="source-menu-spinner" aria-hidden="true" />
+              <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground" role="status">
+                <Loader2 className="size-4 animate-spin" />
                 <span>Searching YouTube…</span>
               </div>
             ) : status === 'error' ? (
-              <div className="source-menu-status source-menu-error" role="alert">
-                <Icon name="x" size={15} />
+              <div className="flex items-center gap-2 px-4 py-3 text-sm text-destructive" role="alert">
+                <X className="size-4" />
                 <span>{message}</span>
               </div>
             ) : !hasResults ? (
-              <div className="source-menu-status" role="status">
-                <Icon name="search" size={15} />
-                <span>No results for “{source.trim()}”. Press Enter to search YouTube anyway, or paste a link.</span>
+              <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground" role="status">
+                <Search className="size-4" />
+                <span>No results for “{source.trim()}”. Press Enter to try it directly, or paste a link.</span>
               </div>
             ) : (
               <>
-                <div className="source-menu-head mono">YouTube · {results.length} results</div>
-                <ul className="source-options" id={LIST_ID} role="listbox" aria-label="YouTube search results">
+                <div className="border-b px-4 py-2 font-mono text-[10px] tracking-wide text-muted-foreground uppercase">YouTube · {results.length} results</div>
+                <ul className="max-h-72 overflow-y-auto p-1" id={LIST_ID} role="listbox" aria-label="YouTube search results">
                   {results.map((result, index) => (
                     <li
                       key={result.id || result.url || index}
                       id={`${LIST_ID}-${index}`}
-                      className="source-option"
+                      className={cn(
+                        'flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors',
+                        index === activeIndex ? 'bg-accent text-accent-foreground' : 'hover:bg-muted/60',
+                      )}
                       role="option"
                       aria-selected={index === activeIndex}
                       onMouseDown={(event) => event.preventDefault()}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => pick(result)}
                     >
-                      <span className="source-option-art">
+                      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground">
                         {result.thumbnail ? (
-                          <img src={result.thumbnail} alt="" width={34} height={34} loading="lazy" />
+                          <img src={result.thumbnail} alt="" width={36} height={36} loading="lazy" className="size-9 object-cover" />
                         ) : (
-                          <Icon name="disc" size={16} />
+                          <Disc3 className="size-4" />
                         )}
                       </span>
-                      <span className="source-option-copy">
-                        <span className="source-option-title" title={result.title}>{result.title}</span>
-                        <span className="source-option-meta">{result.channel || 'Unknown channel'}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium" title={result.title}>{result.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{result.channel || 'Unknown channel'}</span>
                       </span>
                       {durationLabel(result.duration) ? (
-                        <span className="source-option-time mono">{durationLabel(result.duration)}</span>
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{durationLabel(result.duration)}</span>
                       ) : null}
                     </li>
                   ))}
                 </ul>
-                <div className="source-menu-foot mono">↑↓ move · Enter add · Esc close</div>
+                <div className="border-t px-4 py-2 font-mono text-[10px] text-muted-foreground">↑↓ move · Enter add · Esc close</div>
               </>
             )}
           </div>
         ) : null}
       </div>
-      <span className="source-actions">
+
+      <div className="flex items-center gap-2">
         {canQueue && (
-          <button
+          <Button
             type="button"
-            className="button button-quiet source-queue"
+            variant="outline"
+            size="icon"
+            className="size-11 rounded-xl sm:w-auto sm:px-3"
             onClick={queueIt}
             disabled={!source.trim() || busy || loading}
             aria-label="Add to queue"
             title="Add to queue"
           >
-            <Icon name="queue" size={16} />
-            <span>Queue</span>
-          </button>
+            <ListPlus className="size-4" />
+            <span className="hidden sm:inline">Queue</span>
+          </Button>
         )}
         {loading ? (
-          <button
-            type="button"
-            className="button button-danger source-cancel"
-            onClick={() => onPlayback('cancel')}
-            aria-busy="true"
-            aria-label="Cancel loading"
-            title="Cancel loading"
-          >
-            <span className="source-play-label">Cancel</span>
-            <Icon name="x" size={14} />
-          </button>
+          <Button type="button" variant="destructive" className="h-11 rounded-xl px-4" onClick={() => onPlayback('cancel')} aria-busy="true" aria-label="Cancel loading" title="Cancel loading">
+            <X className="size-4" />
+            <span>Cancel</span>
+          </Button>
         ) : (
-          <button
-            type="submit"
-            className="button button-primary"
-            disabled={!source.trim() || busy}
-            aria-label="Play"
-          >
-            <span className="source-play-label">Play</span>
-            <Icon name="play" size={14} />
-          </button>
+          <Button type="submit" className="h-11 rounded-xl bg-[var(--signal)] px-4 text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90" disabled={!source.trim() || busy} aria-label="Play">
+            <Play className="size-4 fill-current" />
+            <span>Play</span>
+          </Button>
         )}
-      </span>
+      </div>
     </form>
   )
 }

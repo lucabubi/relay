@@ -1,5 +1,8 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+﻿import React, { useEffect, useId, useRef, useState } from 'react'
+import { Play, Pause, Square, SkipForward, Volume2, Volume1, VolumeX, ChevronUp, Disc3, MoveRight, AlertCircle, Link2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
+import { cn } from '@/lib/utils'
 import SourceCombobox from './SourceCombobox.jsx'
 import Waveform from './Waveform.jsx'
 
@@ -21,21 +24,10 @@ export default function Deck({
 }) {
   const bodyId = useId()
   const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return window.localStorage.getItem('relay-deck-collapsed') === '1'
-    } catch {
-      return false
-    }
+    try { return window.localStorage.getItem('relay-deck-collapsed') === '1' } catch { return false }
   })
-  // The collapse container needs overflow:hidden only while collapsed/animating.
-  // When expanded it must allow overflow so the upward search-results menu
-  // (absolutely positioned above the source bar) is not clipped.
   const [contentVisible, setContentVisible] = useState(() => {
-    try {
-      return window.localStorage.getItem('relay-deck-collapsed') !== '1'
-    } catch {
-      return true
-    }
+    try { return window.localStorage.getItem('relay-deck-collapsed') !== '1' } catch { return true }
   })
   const [volume, setVolume] = useState(Math.round((session?.volume ?? 0.7) * 100))
   const [scrub, setScrub] = useState(null)
@@ -50,9 +42,7 @@ export default function Deck({
     committedVolumeRef.current = next
   }, [session?.volume, session?.muted])
 
-  useEffect(() => {
-    setScrub(null)
-  }, [session?.track?.url, session?.guildId])
+  useEffect(() => { setScrub(null) }, [session?.track?.url, session?.guildId])
 
   useEffect(() => {
     const content = collapseRef.current
@@ -76,43 +66,30 @@ export default function Deck({
   const canSkip = Boolean(session?.queue?.length)
   const duration = track?.duration || 0
   const position = scrub ?? session?.position ?? 0
-  const seekPercent = duration ? Math.min(100, Math.max(0, (position / duration) * 100)) : 0
   const canPlay = features?.play !== false
   const canQueue = features?.queue !== false
   const canPlayback = features?.playback !== false
   const canVolume = features?.volume !== false
   const canMove = features?.move !== false
   const seekable = Boolean(track && duration > 0 && canPlayback && !busy)
-  const volumeIcon = session?.muted || volume === 0
-    ? 'mute'
-    : volume <= 33
-      ? 'volumeLow'
-      : volume <= 66
-        ? 'volume'
-        : 'volumeHigh'
+  const VolumeIcon = session?.muted || volume === 0 ? VolumeX : volume <= 50 ? Volume1 : Volume2
   const deckOpen = !collapsed
 
   function toggleDeck() {
     setCollapsed((current) => {
       const next = !current
-      try {
-        window.localStorage.setItem('relay-deck-collapsed', next ? '1' : '0')
-      } catch {
-        // Collapsing still works when storage is unavailable.
-      }
-      // Opening: wait for the height transition to finish before allowing overflow.
-      // Collapsing: hide overflow immediately so content clips during the close.
-      // If we have no measured pixel height yet the browser uses auto height,
-      // so there is no height transition to reveal overflow after.
+      try { window.localStorage.setItem('relay-deck-collapsed', next ? '1' : '0') } catch {}
       setContentVisible(next ? false : collapseHeightRef.current === null)
       return next
     })
   }
 
-  function commitVolume() {
-    if (!canVolume || volume === committedVolumeRef.current) return
-    committedVolumeRef.current = volume
-    onVolume(volume / 100, false)
+  function commitVolume(v) {
+    const next = Array.isArray(v) ? v[0] : v
+    const value = typeof next === 'number' ? next : volume
+    if (!canVolume || value === committedVolumeRef.current) return
+    committedVolumeRef.current = value
+    onVolume(value / 100, false)
   }
 
   function toggleMute() {
@@ -120,235 +97,192 @@ export default function Deck({
     onVolume(session?.volume ?? 0.7, !session?.muted)
   }
 
-  function commitSeek() {
-    if (scrub === null || !seekable) {
-      setScrub(null)
-      return
-    }
-    onSeek?.(scrub)
+  function commitSeek(v) {
+    const next = Array.isArray(v) ? v[0] : scrub
+    if (next === null || next === undefined || !seekable) { setScrub(null); return }
+    onSeek?.(next)
     setScrub(null)
   }
 
   return (
-    <section className={`deck${collapsed ? ' is-collapsed' : ''}`} aria-label="Audio player" aria-busy={busy}>
-      <div className="deck-inner">
-        <button
-          type="button"
-          className="deck-toggle"
-          aria-expanded={deckOpen}
-          aria-controls={bodyId}
-          aria-label={deckOpen ? 'Collapse player' : 'Expand player'}
-          title={deckOpen ? 'Collapse player' : 'Expand player'}
-          onClick={toggleDeck}
-        >
-          <Icon name="chevron" size={20} className="deck-chevron" />
-        </button>
-
-        <div className="deck-mini" aria-hidden={collapsed ? undefined : true}>
-          <span className={`status-dot ${connected ? 'is-online' : ''}`} aria-hidden="true" />
-          <span className="deck-mini-state mono">
-            {playing ? 'Now playing' : paused ? 'Paused' : connected ? 'Ready' : 'Disconnected'}
-          </span>
-          <span
-            className="deck-mini-title"
-            title={track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
+    <section className={cn('sticky bottom-0 z-20 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85', collapsed && 'pb-safe')} aria-label="Audio player" aria-busy={busy}>
+      <div className="mx-auto max-w-[1600px]">
+        <div className="flex items-center gap-3 px-4 py-2 md:px-6">
+          <button
+            type="button"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-expanded={deckOpen}
+            aria-controls={bodyId}
+            aria-label={deckOpen ? 'Collapse player' : 'Expand player'}
+            title={deckOpen ? 'Collapse player' : 'Expand player'}
+            onClick={toggleDeck}
           >
-            {track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
-          </span>
+            <ChevronUp className={cn('size-4 transition-transform duration-200', !collapsed && 'rotate-180')} />
+          </button>
+
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className={cn('size-2 shrink-0 rounded-full', connected ? 'bg-[var(--signal)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_20%,transparent)]' : 'bg-muted-foreground/40')} aria-hidden="true" />
+            <span className="hidden font-mono text-[10px] tracking-wide text-muted-foreground uppercase sm:inline">
+              {playing ? 'Now playing' : paused ? 'Paused' : connected ? 'Ready' : 'Disconnected'}
+            </span>
+            <span className="min-w-0 truncate text-sm text-foreground/90" title={track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}>
+              {track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
+            </span>
+          </div>
+
+          {connected && track && (
+            <div className="hidden items-center gap-1 md:flex">
+              {canPlayback && (
+                <Button type="button" variant="ghost" size="icon-sm" onClick={() => onPlayback(playing ? 'pause' : 'resume')} disabled={!track || (!playing && !paused) || busy} aria-label={playing ? 'Pause' : 'Resume'}>
+                  {playing ? <Pause className="size-4" /> : <Play className="size-4 fill-current" />}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         <div
           id={bodyId}
-          className={`deck-collapse${contentVisible ? ' is-open' : ''}`}
+          className={cn('overflow-hidden transition-[height,opacity] duration-200 ease-out', contentVisible && 'overflow-visible')}
           style={{ height: collapsed ? 0 : (collapseHeight === null ? 'auto' : `${collapseHeight}px`), opacity: collapsed ? 0 : 1 }}
           aria-hidden={collapsed}
           inert={collapsed ? '' : undefined}
           onTransitionEnd={(event) => {
             if (event.target !== event.currentTarget || event.propertyName !== 'height') return
-            // Only reveal overflow when fully expanded; keep clipped otherwise.
             setContentVisible(!collapsed)
           }}
         >
-          <div className="deck-collapse-inner" ref={collapseRef}>
-            {canPlay ? (
-              <SourceCombobox
-                busy={busy}
-                loading={loading}
-                canPlay={canPlay}
-                canQueue={canQueue}
-                onPlay={onPlay}
-                onQueue={onQueue}
-                onPlayback={onPlayback}
-              />
-            ) : (
-              <div className="source-bar source-bar-disabled" role="note">
-                <div className="source-field">
-                  <Icon name="link" size={20} className="source-icon" />
+          <div ref={collapseRef} className="px-4 pb-4 md:px-6">
+            <div className="space-y-4 border-t pt-4">
+              {canPlay ? (
+                <SourceCombobox
+                  busy={busy}
+                  loading={loading}
+                  canPlay={canPlay}
+                  canQueue={canQueue}
+                  onPlay={onPlay}
+                  onQueue={onQueue}
+                  onPlayback={onPlayback}
+                />
+              ) : (
+                <div className="flex h-11 items-center gap-2 rounded-xl border border-dashed bg-muted/20 px-3 text-sm text-muted-foreground" role="note">
+                  <Link2 className="size-4" />
                   <span>Link playback is turned off.</span>
                 </div>
-              </div>
-            )}
-
-            <div className="deck-body">
-          <div className="track-block">
-            <div className={`artwork ${playing ? 'is-live' : ''}`}>
-              {track?.artwork ? (
-                <img src={track.artwork} alt="" width="66" height="66" />
-              ) : (
-                <Icon name="disc" size={28} />
               )}
-            </div>
-            <div className="track-meta">
-              <div className="track-eyebrow mono">{playing ? 'Now playing' : paused ? 'Paused' : 'Ready'}</div>
-              <div className="track-title" title={track?.title}>
-                {track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
-              </div>
-              <div className="track-sub">
-                {track ? (
-                  <>
-                    <span>{track.author || 'Unknown artist'}</span>
-                    <span className="source-chip mono">{track.source}</span>
-                  </>
-                ) : (
-                  <span>{connected ? 'Paste a link above to start audio.' : 'Move the bot into a channel first.'}</span>
-                )}
-              </div>
-            </div>
-          </div>
 
-          <div className="visual-block">
-            <Waveform
-              guildId={session?.guildId}
-              seed={track?.title || 'relay-idle'}
-              playing={playing}
-            />
-          </div>
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_auto] lg:items-end">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className={cn('relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border bg-muted/50', playing && 'ring-1 ring-[var(--signal)]/30')}>
+                    {track?.artwork ? (
+                      <img src={track.artwork} alt="" width="64" height="64" className="size-16 object-cover" />
+                    ) : (
+                      <Disc3 className={cn('size-7 text-muted-foreground', playing && 'animate-[spin_8s_linear_infinite] motion-reduce:animate-none')} />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 font-mono text-[10px] tracking-wide text-muted-foreground uppercase">{playing ? 'Now playing' : paused ? 'Paused' : 'Ready'}</div>
+                    <div className="truncate text-[15px] font-semibold tracking-tight" title={track?.title}>
+                      {track?.title || (connected ? 'Nothing playing' : 'Bot is disconnected')}
+                    </div>
+                    <div className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                      {track ? (
+                        <>
+                          <span className="truncate">{track.author || 'Unknown artist'}</span>
+                          <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{track.source}</span>
+                        </>
+                      ) : (
+                        <span className="truncate">{connected ? 'Paste a link above to start audio.' : 'Move the bot into a channel first.'}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
 
-          <div className="transport-block">
-            {canPlayback ? (
-              <div className="transport">
-                <button
-                  type="button"
-                  className="transport-main"
-                  onClick={() => onPlayback(playing ? 'pause' : 'resume')}
-                  disabled={!track || (!playing && !paused) || busy}
-                  aria-label={playing ? 'Pause' : 'Resume'}
-                  title={playing ? 'Pause' : 'Resume'}
-                >
-                  <Icon name={playing ? 'pause' : 'play'} size={20} />
-                </button>
-                <button
-                  type="button"
-                  className="transport-secondary"
-                  onClick={() => onPlayback('stop')}
-                  disabled={!track || busy}
-                  aria-label="Stop"
-                  title="Stop"
-                >
-                  <Icon name="stop" size={17} />
-                </button>
-                <button
-                  type="button"
-                  className="transport-secondary"
-                  onClick={() => onPlayback('skip')}
-                  disabled={!canSkip || busy || loading}
-                  aria-label="Skip to next"
-                  title="Skip to next"
-                >
-                  <Icon name="skipNext" size={17} />
-                </button>
+                <div className="space-y-2">
+                  <Waveform guildId={session?.guildId} seed={track?.title || 'relay-idle'} playing={playing} />
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 font-mono text-[11px] tabular-nums text-muted-foreground">{clock(position)}</span>
+                    <Slider
+                      min={0}
+                      max={duration || 1}
+                      step={1}
+                      value={[Math.min(position, duration || 0)]}
+                      disabled={!seekable}
+                      aria-label="Seek within the track"
+                      onValueChange={(v) => setScrub(v[0])}
+                      onValueCommit={commitSeek}
+                      className={cn(!seekable && 'opacity-50')}
+                    />
+                    <span className="w-10 text-right font-mono text-[11px] tabular-nums text-muted-foreground">{duration ? clock(duration) : '--:--'}</span>
+                  </div>
+                  {track && !duration && canPlayback && (
+                    <p className="text-xs text-muted-foreground">This link does not report a duration, so seeking is unavailable.</p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
+                  {canPlayback ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        className="size-11 rounded-full bg-[var(--signal)] text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90"
+                        onClick={() => onPlayback(playing ? 'pause' : 'resume')}
+                        disabled={!track || (!playing && !paused) || busy}
+                        aria-label={playing ? 'Pause' : 'Resume'}
+                        title={playing ? 'Pause' : 'Resume'}
+                      >
+                        {playing ? <Pause className="size-5" /> : <Play className="size-5 fill-current ml-0.5" />}
+                      </Button>
+                      <Button type="button" variant="outline" size="icon" className="size-10 rounded-full" onClick={() => onPlayback('stop')} disabled={!track || busy} aria-label="Stop" title="Stop">
+                        <Square className="size-4 fill-current" />
+                      </Button>
+                      <Button type="button" variant="outline" size="icon" className="size-10 rounded-full" onClick={() => onPlayback('skip')} disabled={!canSkip || busy || loading} aria-label="Skip to next" title="Skip to next">
+                        <SkipForward className="size-4 fill-current" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Playback controls are turned off.</p>
+                  )}
+
+                  {canVolume ? (
+                    <div className="flex min-w-[180px] items-center gap-2">
+                      <Button type="button" variant="ghost" size="icon-sm" onClick={toggleMute} disabled={busy} aria-label={session?.muted ? 'Unmute' : 'Mute'} aria-pressed={Boolean(session?.muted)} title={session?.muted ? 'Unmute' : 'Mute'}>
+                        <VolumeIcon className="size-4" />
+                      </Button>
+                      <Slider
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={[volume]}
+                        disabled={busy}
+                        aria-label="Volume"
+                        onValueChange={(v) => setVolume(v[0])}
+                        onValueCommit={commitVolume}
+                        className="w-full"
+                      />
+                      <span className="w-10 text-right font-mono text-[11px] tabular-nums text-muted-foreground">{session?.muted ? 'muted' : `${volume}%`}</span>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Volume controls are turned off.</p>
+                  )}
+                </div>
               </div>
-            ) : (
-              <p className="disabled-note">Playback controls are turned off.</p>
-            )}
-          </div>
-
-          <div className="timeline-block">
-            <div className="seek-row">
-              <span className="mono seek-time">{clock(position)}</span>
-              <input
-                id="seek-range"
-                className="seek-range"
-                type="range"
-                min="0"
-                max={duration || 0}
-                step="1"
-                value={Math.min(position, duration || 0)}
-                disabled={!seekable}
-                aria-label="Seek within the track"
-                aria-valuetext={`${clock(position)} of ${duration ? clock(duration) : 'unknown duration'}`}
-                aria-describedby={track && !duration && canPlayback ? 'seek-hint' : undefined}
-                onChange={(event) => setScrub(Number(event.target.value))}
-                onPointerUp={commitSeek}
-                onPointerCancel={commitSeek}
-                onKeyUp={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') commitSeek()
-                }}
-                onBlur={commitSeek}
-                style={{ '--level': `${seekPercent}%` }}
-              />
-              <span className="mono seek-time">{duration ? clock(duration) : '--:--'}</span>
-            </div>
-            {track && !duration && canPlayback && (
-              <p className="seek-note" id="seek-hint">This link does not report a duration, so seeking is unavailable.</p>
-            )}
-          </div>
-
-          <div className="volume-block">
-            {canVolume ? (
-              <div className="volume">
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={toggleMute}
-                  disabled={busy}
-                  aria-label={session?.muted ? 'Unmute' : 'Mute'}
-                  aria-pressed={Boolean(session?.muted)}
-                  title={session?.muted ? 'Unmute' : 'Mute'}
-                >
-                  <Icon name={volumeIcon} size={18} className="volume-icon" />
-                </button>
-                <label className="volume-label" htmlFor="volume-range">Volume</label>
-                <input
-                  id="volume-range"
-                  className="volume-range"
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={volume}
-                  aria-label="Volume"
-                  onChange={(event) => setVolume(Number(event.target.value))}
-                  onPointerUp={commitVolume}
-                  onKeyUp={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') commitVolume()
-                  }}
-                  onBlur={commitVolume}
-                  disabled={busy}
-                  aria-valuetext={session?.muted ? 'Muted' : `${volume}%`}
-                  style={{ '--level': `${volume}%` }}
-                />
-                <span className="mono volume-value">{session?.muted ? 'muted' : `${volume}%`}</span>
-              </div>
-            ) : (
-              <p className="disabled-note">Volume controls are turned off.</p>
-            )}
-          </div>
             </div>
           </div>
         </div>
       </div>
 
       {!connected && canMove && (
-        <button type="button" className="deck-notice" onClick={onFocusChannels}>
-          <Icon name="move" size={15} />
-          <span className="deck-notice-full">Move the bot into a voice channel to enable playback.</span>
-          <span className="deck-notice-short">Move the bot into a channel.</span>
+        <button type="button" className="flex w-full items-center gap-2 border-t bg-[var(--signal)]/[0.06] px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-[var(--signal)]/[0.1] hover:text-foreground md:px-6" onClick={onFocusChannels}>
+          <MoveRight className="size-4 text-[var(--signal)]" />
+          <span>Move the bot into a voice channel to enable playback.</span>
         </button>
       )}
 
       {session?.error && (
-        <div className="deck-error" role="alert">
-          <Icon name="x" size={14} />
+        <div className="flex items-center gap-2 border-t border-destructive/20 bg-destructive/5 px-4 py-2.5 text-sm text-destructive md:px-6" role="alert">
+          <AlertCircle className="size-4 shrink-0" />
           <span>{session.error}</span>
         </div>
       )}

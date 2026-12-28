@@ -1,6 +1,6 @@
 import { botGuildCount } from './discordController.js'
 
-export const INSTALL_COUNT_REFRESH_MS = 6 * 60 * 60 * 1000
+export const INSTALL_COUNT_REFRESH_MS = 1 * 60 * 60 * 1000
 
 let cycleStartedAt = Date.now()
 

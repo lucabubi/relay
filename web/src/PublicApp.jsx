@@ -11,8 +11,7 @@ import { noSession } from './session.js'
 import { useGuildSocket } from './useGuildSocket.js'
 import { clearSpectrum, setSpectrum } from './spectrumStore.js'
 import { clearBandwidth, setBandwidth } from './bandwidthStore.js'
-import Icon from './components/Icon.jsx'
-import Brand from './components/Brand.jsx'
+import Brand, { GitHubLink } from './components/Brand.jsx'
 import ChannelBoard from './components/ChannelBoard.jsx'
 import Queue from './components/Queue.jsx'
 import Deck from './components/Deck.jsx'
@@ -22,11 +21,14 @@ import PasswordDialog from './components/PasswordDialog.jsx'
 import BandwidthMeter from './components/BandwidthMeter.jsx'
 import PublicServerPicker from './components/PublicServerPicker.jsx'
 import PublicInstallWidget from './components/PublicInstallWidget.jsx'
-import { INSTALL_COUNT_RETRY_MS, useUpdateCountdown } from './updateCountdown.js'
+import { INSTALL_COUNT_RETRY_MS } from './updateCountdown.js'
 import { PROJECT_VERSION } from './version.js'
-import useTopbarBadgeWrap from './useTopbarBadgeWrap.js'
+import { Button } from '@/components/ui/button.jsx'
+import { Badge } from '@/components/ui/badge.jsx'
+import { Card } from '@/components/ui/card.jsx'
+import { ArrowLeft, Info, X, Radio, Link2 } from 'lucide-react'
 
-const INSTALL_COUNT_REFRESH_MS = 6 * 60 * 60 * 1000
+const INSTALL_COUNT_REFRESH_MS = 1 * 60 * 60 * 1000
 const NOTICE_DISMISSED_KEY = 'relay.public.noticeDismissed'
 
 const PUBLIC_PATH = '/public'
@@ -171,7 +173,6 @@ export default function PublicApp() {
   const [servers, setServers] = useState([])
   const [serversLoading, setServersLoading] = useState(true)
   const [installedServerCount, setInstalledServerCount] = useState(null)
-  const [installCountNextUpdate, setInstallCountNextUpdate] = useState(null)
   const [view, setView] = useState({ channels: [], session: noSession })
   const [controls, setControls] = useState(emptyControls)
   const [controlDetails, setControlDetails] = useState({})
@@ -180,9 +181,7 @@ export default function PublicApp() {
   const [confirm, setConfirm] = useState(null)
   const [notShared, setNotShared] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(readNoticeDismissed)
-  const topbarRef = useRef(null)
   const boardRef = useRef(null)
-  const toastRef = useRef(null)
   const lastErrorRef = useRef('')
 
   const applyRoute = useCallback((previousId) => {
@@ -246,16 +245,7 @@ export default function PublicApp() {
   }, [slug, guildId])
 
   const notify = useCallback((message, tone = 'error') => {
-    const now = Date.now()
-    const previous = toastRef.current
-    if (previous?.message === message && now - previous.at < 2000) return
-    toastRef.current = { message, at: now }
-    setToast({ message, tone, key: now })
-  }, [])
-
-  const dismissToast = useCallback(() => {
-    toastRef.current = null
-    setToast(null)
+    setToast({ key: Date.now() + Math.random(), message, tone })
   }, [])
 
   const dismissNotice = useCallback(() => {
@@ -486,9 +476,10 @@ export default function PublicApp() {
     onError: handleSocketError,
   })
 
-  const act = useCallback(async (body) => {
+  const act = useCallback(async (body, options = {}) => {
     if (!guildId || !key) return false
-    setBusy(true)
+    const trackBusy = options.busy !== false
+    if (trackBusy) setBusy(true)
     try {
       const data = await request(
         `/public/${encodeURIComponent(guildId)}/action?key=${encodeURIComponent(key)}`,
@@ -654,7 +645,7 @@ export default function PublicApp() {
 
   const onVolume = useCallback((volume, muted) => {
     if (!controls.volume) return
-    act({ action: 'volume', volume, muted })
+    act({ action: 'volume', volume, muted }, { busy: false })
   }, [controls.volume, act])
 
   const onSeek = useCallback((seconds) => {
@@ -663,7 +654,7 @@ export default function PublicApp() {
   }, [controls.playback, act])
 
   const onFocusChannels = useCallback(() => {
-    boardRef.current?.querySelector('.channel-row')?.focus()
+    boardRef.current?.querySelector('[data-channel-row]')?.focus()
   }, [])
 
   const hasSelection = Boolean(guildId && key)
@@ -674,153 +665,138 @@ export default function PublicApp() {
   const unavailable = Boolean(routeError) || (hasSelection && notShared)
   const opening = Boolean(slug) && !hasSelection && resolving
   const enabled = useMemo(() => FEATURE_IDS.filter((id) => controls[id]), [controls])
-  useTopbarBadgeWrap(topbarRef, `${serverName}|${showLink}|${session.connected}`)
 
   return (
     <>
-      <a className="skip-link" href="#main-workspace">Skip to controls</a>
-      <div className="app app-public">
-        <main className="workspace" id="main-workspace" tabIndex={-1}>
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground" href="#main-workspace">Skip to controls</a>
+      <div className="flex min-h-dvh flex-col bg-background">
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 pt-4 md:px-6 md:pt-6" id="main-workspace" tabIndex={-1}>
           <h1 className="sr-only">Public audio controls</h1>
-          <header className="topbar" ref={topbarRef}>
-            <div className="topbar-title">
+
+          <header className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card/70 px-4 py-3 shadow-sm backdrop-blur">
+            <div className="flex min-w-0 items-center gap-3">
               {showLink && (
-                <button
-                  type="button"
-                  className="button button-quiet topbar-back"
-                  onClick={showPicker}
-                  aria-label="Back to servers list"
-                >
-                  <Icon name="arrowLeft" size={15} />
-                  <span>Servers list</span>
-                </button>
+                <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={showPicker} aria-label="Back to servers list">
+                  <ArrowLeft className="size-4" />
+                  <span className="hidden sm:inline">Servers list</span>
+                </Button>
               )}
-              <div className="brand">
-                <Brand />
-                <span className="brand-divider" />
-                <span className="topbar-guild">{showLink ? serverName : 'Servers list'}</span>
+              <Brand />
+              <div className="hidden h-5 w-px bg-border sm:block" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold tracking-tight">{showLink ? serverName : 'Public servers'}</p>
+                <p className="text-xs text-muted-foreground">{showLink ? 'Shared audio console' : 'Find a server running Relay'}</p>
               </div>
             </div>
-            <div className="topbar-badges">
-              <span className="public-chip mono">public console</span>
-              <span className="version-chip mono" title="Relay project version">{PROJECT_VERSION}</span>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Badge variant="signal">Public console</Badge>
+              <Badge variant="outline" className="font-mono text-[10px]" title="Relay project version">{PROJECT_VERSION}</Badge>
+              {hasSelection && !unavailable && (
+                <div className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1.5 text-xs text-muted-foreground">
+                  <span className={`size-1.5 rounded-full ${session.connected ? 'bg-[var(--signal)]' : 'bg-muted-foreground/40'}`} />
+                  <span className="max-w-[180px] truncate">
+                    {session.connected ? (channels.find((channel) => channel.id === session.channelId)?.name || 'connected') : 'bot idle'}
+                  </span>
+                </div>
+              )}
+              <GitHubLink />
             </div>
-            {hasSelection && !unavailable && (
-              <div className="topbar-status">
-                <span className={`status-dot ${session.connected ? 'is-online' : ''}`} />
-                <span className="mono">
-                  {session.connected
-                    ? channels.find((channel) => channel.id === session.channelId)?.name || 'connected'
-                    : 'bot idle'}
-                </span>
-              </div>
-            )}
-            <a
-              className="github-link"
-              href="https://github.com/lucabubi/relay"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Relay on GitHub"
-              title="Relay on GitHub"
-            >
-              <Icon name="github" size={18} />
-            </a>
           </header>
 
-          <div className="public-context">
+          <div className="flex-1 space-y-4 pb-4 md:pb-6">
             {!noticeDismissed && (
-              <div className="public-banner" role="note">
-                <Icon name="info" size={16} />
-                <span>If you don't see the server you're looking for, ask the administrator of the server to enable the public listing.</span>
-                <button
-                  type="button"
-                  className="public-banner-close"
-                  onClick={dismissNotice}
-                  aria-label="Dismiss notice"
-                >
-                  <Icon name="x" size={14} />
+              <div className="flex items-start gap-3 rounded-xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground" role="note">
+                <Info className="mt-0.5 size-4 shrink-0" />
+                <p className="flex-1">If you don't see the server you're looking for, ask the server administrator to enable the public listing.</p>
+                <button type="button" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" onClick={dismissNotice} aria-label="Dismiss notice">
+                  <X className="size-4" />
                 </button>
               </div>
             )}
 
-            {hasSelection && !unavailable && (
-              <div className="access-strip" role="note" aria-label="Controls shared with you">
-                <span className="access-strip-label">Shared with you</span>
+            {hasSelection && !unavailable && enabled.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2" role="note" aria-label="Controls shared with you">
+                <span className="text-xs font-medium text-muted-foreground">Shared with you</span>
                 {enabled.map((id) => (
-                  <span className="access-chip mono" key={id}>{SHORT_LABELS[id]}</span>
+                  <Badge variant="secondary" className="font-mono text-[10px]" key={id}>{SHORT_LABELS[id]}</Badge>
                 ))}
               </div>
             )}
+
+            {hasSelection && !unavailable && <BandwidthMeter guildId={guildId} />}
+
+            <div ref={boardRef} className="min-h-0 flex-1">
+              {opening ? (
+                <Card className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" role="status">
+                  <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Radio className="size-5 animate-pulse" /></div>
+                  <h2 className="text-lg font-semibold tracking-tight">Opening console?</h2>
+                  <p className="text-sm text-muted-foreground">Following the permanent link.</p>
+                </Card>
+              ) : unavailable ? (
+                <Card className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                  <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Link2 className="size-5" /></div>
+                  <h2 className="text-lg font-semibold tracking-tight">This link isn't active</h2>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                    {slug
+                      ? 'The owner may have turned off live sharing or changed the link. Ask them for the current address.'
+                      : 'The owner may have turned off live sharing or replaced the link. Ask them for the current link.'}
+                  </p>
+                  <Button type="button" variant="outline" onClick={showPicker}>Choose another server</Button>
+                </Card>
+              ) : !hasSelection ? (
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+                  <PublicServerPicker
+                    servers={servers}
+                    loading={serversLoading}
+                    onSelect={selectServer}
+                  />
+                  <div className="space-y-4">
+                    <PublicInstallWidget count={installedServerCount} />
+                    <Card className="p-5">
+                      <h2 className="text-sm font-semibold">How it works</h2>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Relay lets server owners share a live music console. Pick a listed server to see what's playing, control playback when allowed, and queue tracks from a link or search.</p>
+                    </Card>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
+                  <ChannelBoard
+                    channels={channels}
+                    session={session}
+                    busy={busy}
+                    onJoin={onJoin}
+                    onLeave={onLeave}
+                    canMove={controls.move}
+                    canDisconnect={controls.disconnect}
+                  />
+                  <Queue
+                    items={session.queue || []}
+                    busy={busy}
+                    onRemove={onRemove}
+                    onClear={onClearQueue}
+                    onReorder={onRequeue}
+                    canRemove={controls.queue}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
-          {hasSelection && !unavailable && <BandwidthMeter guildId={guildId} />}
-
-          <div className="content" ref={boardRef}>
-            {opening ? (
-              <div className="empty-workspace not-shared" role="status">
-                <Icon name="headphones" size={30} />
-                <h2>Opening console…</h2>
-                <p>Following the permanent link.</p>
-              </div>
-            ) : unavailable ? (
-              <div className="empty-workspace not-shared">
-                <Icon name="disc" size={30} />
-                <h2>This link isn't active</h2>
-                <p>
-                  {slug
-                    ? 'The owner may have turned off live sharing or changed the link. Ask them for the current address.'
-                    : 'The owner may have turned off live sharing or replaced the link. Ask them for the current link.'}
-                </p>
-                <button type="button" className="button button-quiet" onClick={showPicker}>
-                  Choose another server
-                </button>
-              </div>
-            ) : !hasSelection ? (
-              <div className="public-home">
-                <PublicInstallWidget count={installedServerCount} nextUpdateAt={installCountNextUpdate} />
-                <PublicServerPicker
-                  servers={servers}
-                  loading={serversLoading}
-                  onSelect={selectServer}
-                />
-              </div>
-            ) : (
-              <div className="content-grid">
-                <ChannelBoard
-                  channels={channels}
-                  session={session}
-                  busy={busy}
-                  onJoin={onJoin}
-                  onLeave={onLeave}
-                  canMove={controls.move}
-                  canDisconnect={controls.disconnect}
-                />
-                <Queue
-                  items={session.queue || []}
-                  busy={busy}
-                  onRemove={onRemove}
-                  onClear={onClearQueue}
-                  onReorder={onRequeue}
-                  canRemove={controls.queue}
-                />
-              </div>
-            )}
-          </div>
-
-          {hasSelection && !unavailable && (
-            <Deck
-              session={session}
-              busy={busy}
-              onPlay={onPlay}
-              onQueue={onQueue}
-              onPlayback={onPlayback}
-              onVolume={onVolume}
-              onSeek={onSeek}
-              onFocusChannels={onFocusChannels}
-              features={controls}
-            />
-          )}
         </main>
+
+        {hasSelection && !unavailable && (
+          <Deck
+            session={session}
+            busy={busy}
+            onPlay={onPlay}
+            onQueue={onQueue}
+            onPlayback={onPlayback}
+            onVolume={onVolume}
+            onSeek={onSeek}
+            onFocusChannels={onFocusChannels}
+            features={controls}
+          />
+        )}
       </div>
 
       <PasswordDialog
@@ -833,7 +809,7 @@ export default function PublicApp() {
         onSubmit={submitPassword}
         onCancel={showPicker}
       />
-      <Toast toast={toast} onDismiss={dismissToast} />
+      <Toast toast={toast} />
       <ConfirmDialog confirm={confirm} onCancel={cancelConfirm} onConfirm={runConfirmed} />
     </>
   )

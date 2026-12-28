@@ -1,7 +1,8 @@
-import fs from 'node:fs'
+﻿import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // Match the production server in dev and preview: /error and any missing path
 // return the static 404 page, while /app and /public keep loading the React
@@ -117,7 +118,12 @@ function errorPageRoute() {
 }
 
 export default defineConfig({
-  plugins: [react(), errorPageRoute()],
+  plugins: [react(), tailwindcss(), errorPageRoute()],
+  resolve: {
+    alias: {
+      '@': path.resolve(import.meta.dirname, './src'),
+    },
+  },
   server: {
     port: 5173,
     proxy: {

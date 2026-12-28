@@ -1,13 +1,13 @@
 {
-  "name": "Relay — Discord audio control",
+  "name": "Relay - Discord audio control",
   "short_name": "Relay",
   "description": "Move and control a Discord audio bot from one quiet console.",
   "id": "/",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0c1015",
-  "theme_color": "#0c1015",
+  "background_color": "#14181d",
+  "theme_color": "#14181d",
   "lang": "en",
   "categories": ["productivity", "music"],
   "icons": [

@@ -1,5 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { GripVertical, Trash2, ListMusic, X } from 'lucide-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
 
 function reorder(items, from, to) {
   const next = [...items]
@@ -29,13 +34,8 @@ export default function Queue({ items, busy, onRemove, onClear, onReorder, canRe
   const editable = canRemove && Boolean(onReorder)
   const visible = preview || items
 
-  useEffect(() => {
-    if (!dragRef.current) setPreview(null)
-  }, [items])
-
-  useEffect(() => () => {
-    if (frameRef.current) cancelAnimationFrame(frameRef.current)
-  }, [])
+  useEffect(() => { if (!dragRef.current) setPreview(null) }, [items])
+  useEffect(() => () => { if (frameRef.current) cancelAnimationFrame(frameRef.current) }, [])
 
   const commit = useCallback(async (from, to) => {
     if (pendingRef.current || pending || busy || !onReorder || from === to) return
@@ -66,10 +66,7 @@ export default function Queue({ items, busy, onRemove, onClear, onReorder, canRe
   }, [])
 
   const clearDrag = useCallback(() => {
-    if (frameRef.current) {
-      cancelAnimationFrame(frameRef.current)
-      frameRef.current = 0
-    }
+    if (frameRef.current) { cancelAnimationFrame(frameRef.current); frameRef.current = 0 }
     dragRef.current = null
     pointerRef.current = null
     setDrag(null)
@@ -123,16 +120,9 @@ export default function Queue({ items, busy, onRemove, onClear, onReorder, canRe
   const onHandlePointerUp = useCallback((event) => {
     const state = dragRef.current
     if (!state || event.pointerId !== state.pointerId) return
-    if (frameRef.current) {
-      cancelAnimationFrame(frameRef.current)
-      frameRef.current = 0
-    }
+    if (frameRef.current) { cancelAnimationFrame(frameRef.current); frameRef.current = 0 }
     const to = Number.isFinite(event.clientY) ? targetAt(state, event.clientY) : state.to
-    try {
-      event.currentTarget.releasePointerCapture(state.pointerId)
-    } catch {
-      // The pointer may already have been released by the browser.
-    }
+    try { event.currentTarget.releasePointerCapture(state.pointerId) } catch {}
     clearDrag()
     if (to !== state.from) void commit(state.from, to)
   }, [clearDrag, commit, targetAt])
@@ -151,112 +141,105 @@ export default function Queue({ items, busy, onRemove, onClear, onReorder, canRe
 
   const rowStyle = (index) => {
     if (!drag) return undefined
-    if (index === drag.from) {
-      return { transform: `translateY(${drag.delta}px)`, zIndex: 2 }
-    }
-    const shifted = drag.from < drag.to
-      ? index > drag.from && index <= drag.to
-      : index >= drag.to && index < drag.from
+    if (index === drag.from) return { transform: `translateY(${drag.delta}px)`, zIndex: 2 }
+    const shifted = drag.from < drag.to ? index > drag.from && index <= drag.to : index >= drag.to && index < drag.from
     if (!shifted) return undefined
     const direction = drag.from < drag.to ? -1 : 1
-    return {
-      transform: `translateY(${direction * drag.rowHeight}px)`,
-      transition: 'transform 160ms var(--ease-out)',
-    }
+    return { transform: `translateY(${direction * drag.rowHeight}px)`, transition: 'transform 160ms cubic-bezier(0.23,1,0.32,1)' }
   }
 
   if (items.length) rowRefs.current.length = items.length
 
   return (
-    <section className="panel queue-panel" aria-labelledby="queue-title">
-      <header className="panel-head">
-        <div>
-          <h2 id="queue-title">Up next</h2>
-          <p>
-            {editable
-              ? 'Links play in order. Drag to reorder.'
-              : 'Links play in order. Editing is turned off.'}
-          </p>
+    <Card className="min-w-0 overflow-hidden" aria-labelledby="queue-title">
+      <CardHeader className="border-b">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <CardTitle id="queue-title" className="text-base">Up next</CardTitle>
+            <Badge variant="secondary" className="font-mono text-[10px] tabular-nums">{String(items.length).padStart(2, '0')}</Badge>
+          </div>
+          <CardDescription className="mt-1">
+            {editable ? 'Links play in order. Drag to reorder.' : 'Links play in order. Editing is turned off.'}
+          </CardDescription>
         </div>
-        <div className="panel-head-right">
+        <CardAction>
           {editable && items.length > 0 && onClear && (
-            <button
-              type="button"
-              className="button button-text queue-clear"
-              onClick={onClear}
-              disabled={busy || pending}
-            >
-              <Icon name="trash" size={14} />
-              <span>Clear all</span>
-            </button>
+            <Button type="button" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={onClear} disabled={busy || pending}>
+              <Trash2 className="size-3.5" />
+              <span className="hidden sm:inline">Clear all</span>
+            </Button>
           )}
-          <span className="mono count-chip">{String(items.length).padStart(2, '0')}</span>
-        </div>
-      </header>
-
-      {items.length === 0 ? (
-        <div className="queue-empty">
-          <Icon name="queue" size={20} />
-          <p>Nothing queued.</p>
-          <span>Paste a link to start the queue.</span>
-        </div>
-      ) : (
-        <ol className={`queue-list${drag ? ' is-dragging' : ''}`} ref={listRef}>
-          {visible.map((item, index) => {
-            const label = labelFor(item)
-            const shifted = drag
-              ? (drag.from < drag.to
-                ? index > drag.from && index <= drag.to
-                : index >= drag.to && index < drag.from)
-              : false
-            return (
-              <li
-                key={item.id || `${item.url}-${index}`}
-                ref={(element) => { rowRefs.current[index] = element }}
-                className={`queue-item${drag?.from === index ? ' is-grabbed' : ''}${shifted ? ' is-shifted' : ''}`}
-                style={rowStyle(index)}
-              >
-                {editable && (
-                  <button
-                    type="button"
-                    className="queue-handle"
-                    disabled={busy || pending}
-                    aria-label={`Reorder ${label}. Use arrow keys to move it.`}
-                    onPointerDown={(event) => onHandlePointerDown(event, index)}
-                    onPointerMove={onHandlePointerMove}
-                    onPointerUp={onHandlePointerUp}
-                    onPointerCancel={clearDrag}
-                    onKeyDown={(event) => onHandleKeyDown(event, index)}
+        </CardAction>
+      </CardHeader>
+      <CardContent className="p-0">
+        {items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+            <div className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
+              <ListMusic className="size-5" />
+            </div>
+            <p className="text-sm font-medium text-foreground">Nothing queued</p>
+            <p className="text-sm text-muted-foreground">Paste a link to line up the next track.</p>
+          </div>
+        ) : (
+          <ScrollArea className="max-h-[420px]">
+            <ol className={cn('divide-y', drag && 'select-none')} ref={listRef}>
+              {visible.map((item, index) => {
+                const label = labelFor(item)
+                const shifted = drag ? (drag.from < drag.to ? index > drag.from && index <= drag.to : index >= drag.to && index < drag.from) : false
+                return (
+                  <li
+                    key={item.id || `${item.url}-${index}`}
+                    ref={(element) => { rowRefs.current[index] = element }}
+                    className={cn(
+                      'group flex items-center gap-2 bg-card px-3 py-2.5 transition-colors',
+                      drag?.from === index && 'relative rounded-md bg-accent shadow-lg ring-1 ring-border',
+                      shifted && 'bg-muted/30',
+                    )}
+                    style={rowStyle(index)}
                   >
-                    <Icon name="grip" size={16} />
-                  </button>
-                )}
-                <span className="mono queue-index">{String(index + 1).padStart(2, '0')}</span>
-                <span className="queue-copy">
-                  <span className="queue-title" title={label}>{label}</span>
-                  {(item.author || item.source) && (
-                    <span className="queue-meta">
-                      {[item.author, item.source].filter(Boolean).join(' · ')}
+                    {editable && (
+                      <button
+                        type="button"
+                        className="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 hover:bg-muted hover:text-foreground active:cursor-grabbing disabled:opacity-40"
+                        disabled={busy || pending}
+                        aria-label={`Reorder ${label}. Use arrow keys to move it.`}
+                        onPointerDown={(event) => onHandlePointerDown(event, index)}
+                        onPointerMove={onHandlePointerMove}
+                        onPointerUp={onHandlePointerUp}
+                        onPointerCancel={clearDrag}
+                        onKeyDown={(event) => onHandleKeyDown(event, index)}
+                      >
+                        <GripVertical className="size-4" />
+                      </button>
+                    )}
+                    <span className="w-5 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium" title={label}>{label}</span>
+                      {(item.author || item.source) && (
+                        <span className="block truncate text-xs text-muted-foreground">{[item.author, item.source].filter(Boolean).join(' · ')}</span>
+                      )}
                     </span>
-                  )}
-                </span>
-                {canRemove && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() => onRemove(index)}
-                    disabled={busy || pending}
-                    aria-label={`Remove ${label}`}
-                  >
-                    <Icon name="x" size={14} />
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
-    </section>
+                    {canRemove && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="shrink-0 text-muted-foreground opacity-70 hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                        onClick={() => onRemove(index)}
+                        disabled={busy || pending}
+                        aria-label={`Remove ${label}`}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
+          </ScrollArea>
+        )}
+        <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
+      </CardContent>
+    </Card>
   )
 }

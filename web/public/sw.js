@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'relay-static-v1'
+const STATIC_CACHE = 'relay-static-v2'
 
 const STATIC_ASSETS = [
   '/favicon.svg',

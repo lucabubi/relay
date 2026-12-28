@@ -1,9 +1,13 @@
-﻿import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+﻿import React, { useEffect, useId, useRef, useState } from 'react'
+import { Radio, Link2, Copy, ExternalLink, QrCode, Pencil, Trash2, Check, X } from 'lucide-react'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import FeatureSwitch from './FeatureSwitch.jsx'
 import QrDialog from './QrDialog.jsx'
 
-const REVEAL_EXIT_MS = 120
 const SLUG_MAX_LENGTH = 40
 
 export default function ConsolePanel({
@@ -23,63 +27,13 @@ export default function ConsolePanel({
   const id = useId()
   const titleId = `${id}-title`
   const descriptionId = `${id}-description`
-  const linkLabelId = `${id}-link-label`
-  const urlId = `${id}-url`
-  const slugFieldId = `${id}-slug`
-  const slugHelpId = `${id}-slug-help`
-  const slugErrorId = `${id}-slug-error`
   const showLink = Boolean(on && publicUrl)
-  const [linkMounted, setLinkMounted] = useState(showLink)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
   const [slugError, setSlugError] = useState('')
-  const [actionsHeight, setActionsHeight] = useState(0)
-  const [editorHeight, setEditorHeight] = useState(0)
-  const [swapHold, setSwapHold] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
   const inputRef = useRef(null)
-  const actionsRef = useRef(null)
-  const editorRef = useRef(null)
-  const swapTimerRef = useRef(null)
-
-  // The link's visibility follows the props immediately: never wait for an
-  // animation frame, which can be delayed while the tab is in the background.
-  // The wrapper stays mounted briefly after closing only to play the exit
-  // transition.
-  useEffect(() => {
-    if (showLink) {
-      setLinkMounted(true)
-      return undefined
-    }
-    const timer = setTimeout(() => setLinkMounted(false), REVEAL_EXIT_MS)
-    return () => clearTimeout(timer)
-  }, [showLink])
-
-  // Both layers stay mounted so the swap can animate in either direction. Their
-  // heights drive the shared cell height; measuring them keeps the animation
-  // smooth when the help text wraps or an error line appears.
-  useLayoutEffect(() => {
-    if (!linkMounted) return undefined
-    const actions = actionsRef.current
-    const editor = editorRef.current
-    if (!actions || !editor) return undefined
-
-    const measure = () => {
-      setActionsHeight(actions.offsetHeight)
-      setEditorHeight(editor.offsetHeight)
-    }
-    measure()
-
-    if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(measure)
-      observer.observe(actions)
-      observer.observe(editor)
-      return () => observer.disconnect()
-    }
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [linkMounted])
 
   useEffect(() => {
     if (!editing) return undefined
@@ -87,59 +41,19 @@ export default function ConsolePanel({
     return () => cancelAnimationFrame(frame)
   }, [editing])
 
-  useEffect(() => () => clearTimeout(swapTimerRef.current), [])
-
-  // The inner swap animates its own height, so the reveal wrapper must not run
-  // its own height transition at the same time: that double easing is what made
-  // the section jump on the first frames. Keep the wrapper's height transition
-  // off until the swap settles, then let it animate normally again.
-  function holdRevealHeight() {
-    setSwapHold(true)
-    clearTimeout(swapTimerRef.current)
-    swapTimerRef.current = setTimeout(() => setSwapHold(false), 260)
-  }
-
-  function handleSurfaceClick(event) {
-    if (!(event.target instanceof Element)) return
-    // Only the header row is a toggle surface. Clicks inside the link/editor
-    // block, or in the panel padding around it, must not switch the console.
-    if (!event.target.closest('.console-main')) return
-    if (event.target.closest('a, button, input, label, [role="switch"]')) return
-    onToggle(!on)
-  }
-
-  function startEditing() {
-    setDraft(slug || '')
-    setSlugError('')
-    setEditing(true)
-  }
-
-  function cancelEditing() {
-    if (saving) return
-    holdRevealHeight()
-    setEditing(false)
-    setDraft('')
-    setSlugError('')
-  }
-
-  function handleDraftChange(event) {
-    setDraft(event.target.value.toLowerCase())
-    if (slugError) setSlugError('')
-  }
+  function startEditing() { setDraft(slug || ''); setSlugError(''); setEditing(true) }
+  function cancelEditing() { if (saving) return; setEditing(false); setDraft(''); setSlugError('') }
+  function handleDraftChange(event) { setDraft(event.target.value.toLowerCase()); if (slugError) setSlugError('') }
 
   async function handleSlugSubmit(event) {
     event.preventDefault()
     if (saving) return
     const next = draft.trim().replace(/\s+/g, '-')
-    if (!next) {
-      setSlugError('Choose a name for the permanent link.')
-      return
-    }
+    if (!next) { setSlugError('Choose a name for the permanent link.'); return }
     setSaving(true)
     setSlugError('')
     try {
       await onSaveSlug(next)
-      holdRevealHeight()
       setEditing(false)
       setDraft('')
     } catch (error) {
@@ -151,207 +65,125 @@ export default function ConsolePanel({
 
   const draftPreview = draft.trim().replace(/\s+/g, '-') || 'your-name'
   const qrAvailable = Boolean(slug)
-  const qrTitle = qrAvailable
-    ? 'Show QR code'
-    : 'Create a permanent link to enable the QR code'
 
   return (
-    <section
-      className={`panel console-panel${on ? ' is-on' : ''}`}
-      aria-labelledby={titleId}
-      onClick={handleSurfaceClick}
-    >
-      <div className="console-main">
-        <span className="console-glyph">
-          <Icon name="headphones" size={17} />
-        </span>
-        <div className="console-copy">
-          <div className="console-title-row">
-            <span className="console-title" id={titleId}>Public console</span>
-            <span className="state-chip">{on ? 'On' : 'Off'}</span>
-            {passwordProtected && (
-              <span className="access-lock-badge" title="Password protected">
-                <Icon name="lock" size={13} />
-                <span className="sr-only">Password protected</span>
-              </span>
-            )}
+    <Card className="min-w-0 overflow-hidden" aria-labelledby={titleId}>
+      <div className="flex flex-wrap items-start gap-4 p-5">
+        <div className={cn('mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/40 text-muted-foreground', on && 'border-[var(--signal)]/25 bg-[var(--signal)]/10 text-[var(--signal)]')}>
+          <Radio className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold" id={titleId}>Public console</span>
+            <Badge variant={on ? 'live' : 'secondary'}>{on ? 'On' : 'Off'}</Badge>
+            {passwordProtected && <Badge variant="outline" className="gap-1"><span className="size-1.5 rounded-full bg-amber-500" />Password</Badge>}
           </div>
-          <span className="console-description" id={descriptionId}>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground" id={descriptionId}>
             {on
               ? 'Visitors with the link can see the channel, track and queue.'
               : 'The public link is paused. Turn it on to share the console.'}
-          </span>
+          </p>
         </div>
-        <div className="console-actions">
-          <FeatureSwitch
-            checked={on}
-            onChange={onToggle}
-            labelledBy={titleId}
-            describedBy={descriptionId}
-          />
+        <div className="ml-auto shrink-0 self-start">
+          <FeatureSwitch checked={on} onChange={onToggle} labelledBy={titleId} describedBy={descriptionId} />
         </div>
       </div>
 
-      {linkMounted && (
-        <div
-          className={`console-reveal${showLink ? ' is-visible' : ''}${editing || swapHold ? ' is-swapping' : ''}`}
-          aria-hidden={!showLink}
-          inert={!showLink}
-        >
-          <div className="console-link">
-            <div className="console-link-content">
-              <div className="access-link-head">
-                <span id={linkLabelId} className="link-label">
-                  {slug ? 'Permanent link' : 'Public link'}
-                </span>
-                <span>
-                  {slug
-                    ? 'A fixed address that keeps working after a restart.'
-                    : 'Share this link with anyone on the server.'}
-                </span>
-              </div>
-              <div className="link-field">
-                <div className="link-input-wrap">
-                  <button
-                    id={urlId}
-                    type="button"
-                    className="link-field-input"
-                    onClick={onCopy}
-                    aria-label="Copy public link"
-                    title="Copy public link"
-                  >
-                    {publicUrl}
-                  </button>
-                  <button
-                    type="button"
-                    className={`link-open link-qr${qrAvailable ? '' : ' is-disabled'}`}
-                    onClick={() => qrAvailable && setQrOpen(true)}
-                    aria-label={qrAvailable ? 'Show QR code' : 'QR code available after creating a permanent link'}
-                    title={qrTitle}
-                    aria-disabled={!qrAvailable}
-                    disabled={!qrAvailable}
-                  >
-                    <Icon name="qr" size={15} />
-                  </button>
-                  <a
-                    className="link-open"
-                    href={publicUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Open the public console in a new tab"
-                    title="Open in a new tab"
-                  >
-                    <Icon name="external" size={15} />
-                  </a>
-                </div>
-              </div>
-
-              <div
-                className={`slug-swap${editing ? ' is-editing' : ''}`}
-                style={actionsHeight && editorHeight
-                  ? { height: editing ? editorHeight : actionsHeight }
-                  : undefined}
-              >
-                <div
-                  className="slug-swap-layer slug-swap-actions"
-                  ref={actionsRef}
-                  aria-hidden={editing}
-                  inert={editing}
-                >
-                  <div className="link-actions">
-                    {slug ? (
-                      <>
-                        <button type="button" className="button button-quiet" onClick={startEditing}>
-                          <Icon name="link" size={14} />
-                          Change name
-                        </button>
-                        <button
-                          type="button"
-                          className="button-text button-text-danger"
-                          onClick={onRemoveSlug}
-                        >
-                          Remove permanent link
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" className="button button-quiet" onClick={startEditing}>
-                          <Icon name="link" size={14} />
-                          Customize link
-                        </button>
-                        <button type="button" className="button-text" onClick={onRegenerate}>
-                          Regenerate link
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div
-                  className="slug-swap-layer slug-swap-editor"
-                  ref={editorRef}
-                  aria-hidden={!editing}
-                  inert={!editing}
-                >
-                  <form className="slug-editor" onSubmit={handleSlugSubmit}>
-                    <label className="slug-editor-label" htmlFor={slugFieldId}>
-                      Custom name
-                    </label>
-                    <div
-                      className={`slug-editor-field${slugError ? ' is-invalid' : ''}`}
-                      onMouseDown={(event) => {
-                        if (event.target === inputRef.current) return
-                        event.preventDefault()
-                        inputRef.current?.focus()
-                      }}
-                    >
-                      <span className="slug-editor-prefix mono" aria-hidden="true">
-                        {slugBase}
-                      </span>
-                      <span className="slug-editor-divider" aria-hidden="true" />
-                      <input
-                        id={slugFieldId}
-                        ref={inputRef}
-                        className="slug-editor-input"
-                        type="text"
-                        value={draft}
-                        onChange={handleDraftChange}
-                        placeholder="midnight-lounge"
-                        maxLength={SLUG_MAX_LENGTH}
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        aria-invalid={slugError ? 'true' : undefined}
-                        aria-describedby={slugError ? slugErrorId : slugHelpId}
-                      />
-                    </div>
-                    {slugError ? (
-                      <p className="field-error" id={slugErrorId} role="alert">{slugError}</p>
-                    ) : (
-                      <p className="field-help" id={slugHelpId}>
-                        3–40 lowercase letters, numbers or single dashes.{' '}
-                        <span className="slug-opens-at">
-                          Opens at{' '}
-                          <span className="slug-editor-url mono">{slugBase}{draftPreview}</span>
-                        </span>
-                      </p>
-                    )}
-                    <div className="slug-editor-actions">
-                      <button type="submit" className="button button-primary" disabled={saving}>
-                        {saving ? 'Saving…' : slug ? 'Update link' : 'Save permanent link'}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={cancelEditing}
-                        disabled={saving}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+      {showLink && (
+        <div className="border-t bg-muted/15 px-5 py-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">{slug ? 'Permanent link' : 'Public link'}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {slug ? 'A fixed address that keeps working after a restart.' : 'Share this link with anyone on the server.'}
+              </p>
             </div>
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => qrAvailable && setQrOpen(true)} disabled={!qrAvailable} aria-label={qrAvailable ? 'Show QR code' : 'Create a permanent link to enable the QR code'} title={qrAvailable ? 'Show QR code' : 'Create a permanent link to enable the QR code'}>
+                <QrCode className="size-4" />
+              </Button>
+              <Button asChild variant="ghost" size="icon-sm">
+                <a href={publicUrl} target="_blank" rel="noreferrer" aria-label="Open the public console in a new tab" title="Open in a new tab">
+                  <ExternalLink className="size-4" />
+                </a>
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left font-mono text-[12px] text-foreground/90 transition-colors hover:bg-accent"
+              onClick={onCopy}
+              aria-label="Copy public link"
+              title="Copy public link"
+            >
+              <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate">{publicUrl}</span>
+            </button>
+            <Button type="button" variant="outline" onClick={onCopy} className="shrink-0">
+              <Copy className="size-4" />
+              Copy
+            </Button>
+          </div>
+
+          <div className="mt-3">
+            {!editing ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={startEditing}>
+                  <Pencil className="size-3.5" />
+                  {slug ? 'Change name' : 'Customize link'}
+                </Button>
+                {slug ? (
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onRemoveSlug}>
+                    <Trash2 className="size-3.5" />
+                    Remove permanent link
+                  </Button>
+                ) : (
+                  <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onRegenerate}>
+                    Regenerate link
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <form className="grid gap-3 rounded-xl border bg-background p-4" onSubmit={handleSlugSubmit}>
+                <label className="text-sm font-medium" htmlFor={`${id}-slug`}>Custom name</label>
+                <div className={cn('flex items-center rounded-lg border bg-muted/20 focus-within:ring-[3px] focus-within:ring-ring/40', slugError && 'border-destructive ring-destructive/20')}>
+                  <span className="shrink-0 border-r px-3 py-2 font-mono text-[11px] text-muted-foreground">{slugBase}</span>
+                  <input
+                    id={`${id}-slug`}
+                    ref={inputRef}
+                    className="h-9 min-w-0 flex-1 bg-transparent px-3 font-mono text-sm outline-none placeholder:text-muted-foreground/60"
+                    type="text"
+                    value={draft}
+                    onChange={handleDraftChange}
+                    placeholder="midnight-lounge"
+                    maxLength={SLUG_MAX_LENGTH}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-invalid={slugError ? 'true' : undefined}
+                  />
+                </div>
+                {slugError ? (
+                  <p className="text-xs text-destructive" role="alert">{slugError}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    3-40 lowercase letters, numbers or single dashes. Opens at <span className="font-mono text-foreground/80">{slugBase}{draftPreview}</span>
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" size="sm" className="bg-[var(--signal)] text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90" disabled={saving}>
+                    <Check className="size-3.5" />
+                    {saving ? 'Saving…' : slug ? 'Update link' : 'Save permanent link'}
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={cancelEditing} disabled={saving}>
+                    <X className="size-3.5" />
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
@@ -364,6 +196,6 @@ export default function ConsolePanel({
         onClose={() => setQrOpen(false)}
         notify={notify}
       />
-    </section>
+    </Card>
   )
 }

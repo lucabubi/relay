@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { request } from './api.js'
 import { socket } from './socket.js'
 import {
@@ -13,8 +13,7 @@ import { noSession } from './session.js'
 import { useGuildSocket } from './useGuildSocket.js'
 import { clearSpectrum, setSpectrum } from './spectrumStore.js'
 import { clearBandwidth, setBandwidth } from './bandwidthStore.js'
-import Icon from './components/Icon.jsx'
-import Brand from './components/Brand.jsx'
+import Brand, { GitHubLink } from './components/Brand.jsx'
 import ServerRail from './components/ServerRail.jsx'
 import ChannelBoard from './components/ChannelBoard.jsx'
 import Queue from './components/Queue.jsx'
@@ -25,9 +24,12 @@ import ListingPanel from './components/ListingPanel.jsx'
 import BandwidthMeter from './components/BandwidthMeter.jsx'
 import Toast from './components/Toast.jsx'
 import ConfirmDialog from './components/ConfirmDialog.jsx'
-import { INSTALL_COUNT_RETRY_MS, useUpdateCountdown } from './updateCountdown.js'
+import { INSTALL_COUNT_RETRY_MS } from './updateCountdown.js'
 import { PROJECT_VERSION } from './version.js'
-import useTopbarBadgeWrap from './useTopbarBadgeWrap.js'
+import { Button } from '@/components/ui/button.jsx'
+import { Badge } from '@/components/ui/badge.jsx'
+import { Card } from '@/components/ui/card.jsx'
+import { Headphones, Disc3, Radio, Loader2 } from 'lucide-react'
 
 function fallbackCopy(text) {
   const field = document.createElement('textarea')
@@ -65,34 +67,13 @@ function noticeMessage(notice) {
   return notice?.error || notice?.message || ''
 }
 
-function intrinsicWidth(element, display) {
-  if (!element) return 0
-  const probe = element.cloneNode(true)
-  probe.hidden = false
-  Object.assign(probe.style, {
-    position: 'absolute',
-    top: '0',
-    left: '-9999px',
-    visibility: 'hidden',
-    pointerEvents: 'none',
-    flex: 'none',
-    width: 'max-content',
-    minWidth: '0',
-  })
-  if (display) probe.style.display = display
-  document.body.appendChild(probe)
-  const width = probe.getBoundingClientRect().width
-  probe.remove()
-  return width
-}
-
 // StrictMode mounts the dashboard twice in development. Both mounts must wait
 // for the same boot: exchanging an OAuth code sets the session cookie, so a
-// second `/auth/me` that runs early would look signed out and bounce to the
+// second /auth/me that runs early would look signed out and bounce to the
 // landing page before the login has finished.
 let bootPromise = null
 
-const INSTALL_COUNT_REFRESH_MS = 6 * 60 * 60 * 1000
+const INSTALL_COUNT_REFRESH_MS = 1 * 60 * 60 * 1000
 
 function bootOwner() {
   if (!bootPromise) {
@@ -127,8 +108,6 @@ export default function OwnerApp() {
   const [guilds, setGuilds] = useState([])
   const [guildsLoading, setGuildsLoading] = useState(true)
   const [installedServerCount, setInstalledServerCount] = useState(null)
-  const [installCountNextUpdate, setInstallCountNextUpdate] = useState(null)
-  const [showInstallCount, setShowInstallCount] = useState(true)
   const [selectedId, setSelectedId] = useState(null)
   const [view, setView] = useState({ channels: [], session: noSession })
   const [busy, setBusy] = useState(false)
@@ -150,25 +129,10 @@ export default function OwnerApp() {
   const selectedIdRef = useRef(null)
   const settingsSeq = useRef(0)
   const boardRef = useRef(null)
-  const topbarRef = useRef(null)
-  const topbarTitleRef = useRef(null)
-  const topbarMetaRef = useRef(null)
-  const topbarStatusRef = useRef(null)
-  const installCountRef = useRef(null)
-  const toastRef = useRef(null)
   const lastErrorRef = useRef('')
 
   const notify = useCallback((message, tone = 'error') => {
-    const now = Date.now()
-    const previous = toastRef.current
-    if (previous?.message === message && now - previous.at < 2000) return
-    toastRef.current = { message, at: now }
-    setToast({ message, tone, key: now })
-  }, [])
-
-  const dismissToast = useCallback(() => {
-    toastRef.current = null
-    setToast(null)
+    setToast({ key: Date.now() + Math.random(), message, tone })
   }, [])
 
   useEffect(() => {
@@ -268,12 +232,8 @@ export default function OwnerApp() {
 
   const loadInstallCount = useCallback(async () => {
     const data = await request('/guilds/install-count')
-    const next = Number.isFinite(data.nextUpdateAt) ? data.nextUpdateAt : null
-    setInstalledServerCount(
-      typeof data.installedServerCount === 'number' ? data.installedServerCount : null,
-    )
-    setInstallCountNextUpdate(next)
-    return next
+    setInstalledServerCount(typeof data.installedServerCount === 'number' ? data.installedServerCount : null)
+    return Number.isFinite(data.nextUpdateAt) ? data.nextUpdateAt : null
   }, [])
 
   const loadState = useCallback(async (guildId) => {
@@ -344,10 +304,7 @@ export default function OwnerApp() {
       loadInstallCount()
         .then(schedule)
         .catch(() => {
-          if (alive) {
-            setInstalledServerCount(null)
-            setInstallCountNextUpdate(null)
-          }
+          if (alive) setInstalledServerCount(null)
           schedule(Date.now() + INSTALL_COUNT_RETRY_MS)
         })
     }
@@ -363,42 +320,6 @@ export default function OwnerApp() {
   const statusLabel = view.session.connected
     ? channels.find((channel) => channel.id === view.session.channelId)?.name || 'connected'
     : 'bot idle'
-  useTopbarBadgeWrap(topbarRef, `${guild?.name || ''}|${Boolean(user?.demo)}|${statusLabel}`)
-  const updateLabel = useUpdateCountdown(installCountNextUpdate)
-  const refreshAria = updateLabel === 'updating…'
-    ? 'Refresh pending.'
-    : `Next refresh ${updateLabel.replace(/^update in /, 'in ')}.`
-
-  useLayoutEffect(() => {
-    const topbar = topbarRef.current
-    if (!topbar) return undefined
-
-    const update = () => {
-      const topbarStyle = window.getComputedStyle(topbar)
-      const padding = parseFloat(topbarStyle.paddingLeft) + parseFloat(topbarStyle.paddingRight)
-      const available = topbar.clientWidth - padding
-      const titleWidth = intrinsicWidth(topbarTitleRef.current)
-      const countWidth = intrinsicWidth(installCountRef.current, 'inline-flex')
-      const statusWidth = intrinsicWidth(topbarStatusRef.current, 'flex')
-      const topbarGap = parseFloat(topbarStyle.columnGap || topbarStyle.gap) || 0
-      const metaStyle = window.getComputedStyle(topbarMetaRef.current)
-      const metaGap = parseFloat(metaStyle.columnGap || metaStyle.gap) || 0
-      const required = titleWidth + countWidth + statusWidth + topbarGap + metaGap
-
-      setShowInstallCount(required <= available - 1)
-    }
-
-    update()
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
-    observer?.observe(topbar)
-    if (topbarTitleRef.current) observer?.observe(topbarTitleRef.current)
-    if (topbarStatusRef.current) observer?.observe(topbarStatusRef.current)
-    window.addEventListener('resize', update)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', update)
-    }
-  }, [guild?.name, user?.demo, statusLabel, installedServerCount, updateLabel])
 
   const handleSocketState = useCallback((state) => {
     setView((current) => ({ ...current, session: normalizeSession(state, current.session) }))
@@ -452,10 +373,11 @@ export default function OwnerApp() {
     onError: handleSocketError,
   })
 
-  const act = useCallback(async (path, body, method = 'POST') => {
+  const act = useCallback(async (path, body, method = 'POST', options = {}) => {
     const guildId = selectedId
     if (!guildId) return false
-    setBusy(true)
+    const trackBusy = options.busy !== false
+    if (trackBusy) setBusy(true)
     try {
       const data = await request(`/guilds/${encodeURIComponent(guildId)}${path}`, {
         method,
@@ -474,7 +396,7 @@ export default function OwnerApp() {
       }
       return false
     } finally {
-      if (guildId === selectedIdRef.current) setBusy(false)
+      if (trackBusy && guildId === selectedIdRef.current) setBusy(false)
     }
   }, [selectedId, notify, loadState, loadSettings])
 
@@ -716,34 +638,39 @@ export default function OwnerApp() {
   }, [selectedId, applySettings, notify, loadSettings])
 
   const onFocusChannels = useCallback(() => {
-    boardRef.current?.querySelector('.channel-row')?.focus()
+    boardRef.current?.querySelector('[data-channel-row]')?.focus()
   }, [])
 
   if (user === undefined) {
     return (
-      <div className="boot-screen">
-        <Brand />
+      <div className="grid min-h-dvh place-items-center bg-background">
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <Loader2 className="size-5 animate-spin text-[var(--signal)]" />
+          <span className="text-sm">Loading console?</span>
+        </div>
       </div>
     )
   }
 
   if (bootError || !user) {
     return (
-      <main className="boot-error">
-        <div>
-          <Brand />
-          <h1>Sign in required</h1>
-          <p>{bootError || 'Open the landing page to sign in with Discord.'}</p>
-          <a className="button button-primary" href="/landing.html">Go to sign in</a>
-        </div>
+      <main className="grid min-h-dvh place-items-center bg-background p-6">
+        <Card className="w-full max-w-md p-8 text-center">
+          <div className="mx-auto mb-5 flex justify-center"><Brand /></div>
+          <h1 className="text-xl font-semibold tracking-tight">Sign in required</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{bootError || 'Open the landing page to sign in with Discord.'}</p>
+          <Button asChild className="mt-6 bg-[var(--signal)] text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90">
+            <a href="/landing.html">Go to sign in</a>
+          </Button>
+        </Card>
       </main>
     )
   }
 
   return (
     <>
-      <a className="skip-link" href="#main-workspace">Skip to controls</a>
-      <div className="app">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground" href="#main-workspace">Skip to controls</a>
+      <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background md:flex-row">
         <ServerRail
           guilds={guilds}
           selectedId={selectedId}
@@ -752,155 +679,124 @@ export default function OwnerApp() {
           onLogout={logout}
         />
 
-        <main className="workspace" id="main-workspace" tabIndex={-1}>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col" id="main-workspace" tabIndex={-1}>
           <h1 className="sr-only">{guild ? `${guild.name} audio controls` : 'Relay audio controls'}</h1>
-          <header className="topbar" ref={topbarRef}>
-            <div className="topbar-title" ref={topbarTitleRef}>
-              <div className="brand">
-                <Brand />
-                <span className="brand-divider" />
-                <span className="topbar-guild">{guild?.name || 'No server selected'}</span>
-              </div>
-            </div>
-            <div className="topbar-badges">
-              <span className="admin-chip mono">administrator console</span>
-              <span className="version-chip mono" title="Relay project version">{PROJECT_VERSION}</span>
-              {user.demo && <span className="demo-chip mono">demo</span>}
-              <a
-                className="github-link"
-                href="https://github.com/lucabubi/relay"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Relay on GitHub"
-                title="Relay on GitHub"
-              >
-                <Icon name="github" size={18} />
-              </a>
-            </div>
-            <div className="topbar-meta" ref={topbarMetaRef}>
-              <div
-                ref={installCountRef}
-                className="topbar-registrations"
-                style={{ display: showInstallCount ? undefined : 'none' }}
-              >
-                <div
-                  className="install-count"
-                  role="group"
-                  title={`Discord servers where Relay is registered · ${updateLabel}`}
-                  aria-label={`${installedServerCount ?? 'An unknown number of'} ${installedServerCount === 1 ? 'server is' : 'servers are'} registered with Relay. ${refreshAria}`}
-                >
-                  <Icon name="disc" size={14} />
-                  <span className="install-count-text">
-                    <span className="install-count-line">
-                      <span className="mono install-count-value">{installedServerCount ?? '…'}</span>
-                      <span className="install-count-label">
-                        {installedServerCount === 1 ? 'server registered' : 'servers registered'}
-                      </span>
-                    </span>
-                    <span className="install-count-note">{updateLabel}</span>
-                  </span>
+
+          <header className="flex flex-wrap items-center gap-3 border-b bg-background/80 px-4 py-3 backdrop-blur md:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="hidden md:block"><Brand /></div>
+              <div className="hidden h-5 w-px bg-border md:block" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold tracking-tight">{guild?.name || 'No server selected'}</p>
+                <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className={`size-1.5 rounded-full ${view.session.connected ? 'bg-[var(--signal)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_20%,transparent)]' : 'bg-muted-foreground/40'}`} />
+                  <span className="truncate">{statusLabel}</span>
                 </div>
               </div>
-              <a
-                className="github-link"
-                href="https://github.com/lucabubi/relay"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Relay on GitHub"
-                title="Relay on GitHub"
-              >
-                <Icon name="github" size={18} />
-              </a>
-              <div className="topbar-status" ref={topbarStatusRef}>
-                <span className={`status-dot ${view.session.connected ? 'is-online' : ''}`} />
-                <span className="mono">{statusLabel}</span>
-              </div>
+            </div>
+
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="hidden sm:inline-flex">Administrator</Badge>
+              <Badge variant="outline" className="font-mono text-[10px]" title="Relay project version">{PROJECT_VERSION}</Badge>
+              {user.demo && <Badge variant="live">Demo</Badge>}
+              {typeof installedServerCount === 'number' && (
+                <div className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground" title="Discord servers where Relay is registered">
+                  <Disc3 className="size-3.5 text-[var(--signal)]" />
+                  <span className="font-mono tabular-nums text-foreground/85">{installedServerCount}</span>
+                  <span>{installedServerCount === 1 ? 'server' : 'servers'}</span>
+                </div>
+              )}
+              <GitHubLink />
             </div>
           </header>
 
-          <div className="content" ref={boardRef}>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex min-h-full flex-col">
+              <div className="flex-1 px-4 pt-4 pb-4 md:px-6 md:pt-6 md:pb-6">
             {guildsLoading ? (
-              <div className="empty-workspace">
-                <Icon name="headphones" size={30} />
-                <h2>Loading your servers…</h2>
-                <p>Fetching the servers you own from Discord.</p>
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 text-center">
+                <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Loader2 className="size-5 animate-spin" /></div>
+                <h2 className="text-lg font-semibold tracking-tight">Loading your servers?</h2>
+                <p className="max-w-sm text-sm text-muted-foreground">Fetching the servers you own from Discord.</p>
               </div>
             ) : guilds.length === 0 ? (
-              <div className="empty-workspace">
-                <Icon name="headphones" size={30} />
-                <h2>No servers to control</h2>
-                <p>Relay lists the servers you own where the bot is already a member. Invite the bot to get started.</p>
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 text-center">
+                <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Headphones className="size-5" /></div>
+                <h2 className="text-lg font-semibold tracking-tight">No servers to control</h2>
+                <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">Relay lists the servers you own where the bot is already a member. Invite the bot to get started.</p>
                 {inviteUrl && (
-                  <a className="button button-primary" href={inviteUrl} target="_blank" rel="noreferrer">
-                    Invite the bot
-                  </a>
+                  <Button asChild className="mt-2 bg-[var(--signal)] text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90">
+                    <a href={inviteUrl} target="_blank" rel="noreferrer">Invite the bot</a>
+                  </Button>
                 )}
               </div>
             ) : guild && !guild.botPresent ? (
-              <div className="empty-workspace">
-                <Icon name="disc" size={30} />
-                <h2>Invite the bot first</h2>
-                <p>Invite Relay to {guild.name} to control its audio, then reload this page.</p>
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 text-center">
+                <div className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Disc3 className="size-5" /></div>
+                <h2 className="text-lg font-semibold tracking-tight">Invite the bot first</h2>
+                <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">Invite Relay to {guild.name} to control its audio, then reload this page.</p>
                 {inviteUrl && (
-                  <a className="button button-primary" href={inviteUrl} target="_blank" rel="noreferrer">
-                    Invite the bot
-                  </a>
+                  <Button asChild className="mt-2 bg-[var(--signal)] text-[var(--signal-foreground)] hover:bg-[var(--signal)]/90">
+                    <a href={inviteUrl} target="_blank" rel="noreferrer">Invite the bot</a>
+                  </Button>
                 )}
               </div>
             ) : (
-              <div className="content-grid owner-grid">
-                <ConsolePanel
-                  key={`console-${guild?.id || 'none'}`}
-                  guildId={guild?.id || null}
-                  on={Boolean(controls.status)}
-                  passwordProtected={Boolean(settings.passwordProtected)}
-                  publicUrl={settings.publicUrl}
-                  slug={settings.slug}
-                  slugBase={settings.slugBase}
-                  onToggle={(value) => handleToggle('status', value)}
-                  onCopy={handleCopy}
-                  onRegenerate={handleRegenerate}
-                  onSaveSlug={handleSaveSlug}
-                  onRemoveSlug={handleRemoveSlug}
-                  notify={notify}
-                />
-                <ListingPanel
-                  listed={Boolean(settings.publicListing)}
-                  consoleOn={Boolean(controls.status)}
-                  onToggle={handleListingToggle}
-                />
-                <OwnerSettings
-                  key={`settings-${guild?.id || 'none'}`}
-                  controls={controls}
-                  details={controlDetails}
-                  consoleOn={Boolean(controls.status)}
-                  passwordProtected={Boolean(settings.passwordProtected)}
-                  botPresent={Boolean(guild?.botPresent)}
-                  inviteUrl={inviteUrl}
-                  onToggle={handleToggle}
-                  onPasswordEnable={handlePasswordEnable}
-                  onPasswordDisable={handlePasswordDisable}
-                  onPasswordUpdate={handlePasswordUpdate}
-                />
-                <ChannelBoard
-                  channels={channels}
-                  session={view.session}
-                  busy={busy}
-                  onJoin={(channelId) => act('/join', { channelId })}
-                  onLeave={() => askToConfirm(
-                    'Disconnect the bot?',
-                    'Playback stops and the bot leaves the voice channel.',
-                    () => act('/leave'),
-                    { cancelLabel: 'Keep bot here', confirmLabel: 'Disconnect', tone: 'danger' },
-                  )}
-                  canMove={ALL_FEATURES.move}
-                  canDisconnect={ALL_FEATURES.disconnect}
-                />
-                <div className="side-stack">
+              <div className="mx-auto grid max-w-[1600px] gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
+                <div className="space-y-4">
+                  <ConsolePanel
+                    key={`console-${guild?.id || 'none'}`}
+                    guildId={guild?.id || null}
+                    on={Boolean(controls.status)}
+                    passwordProtected={Boolean(settings.passwordProtected)}
+                    publicUrl={settings.publicUrl}
+                    slug={settings.slug}
+                    slugBase={settings.slugBase}
+                    onToggle={(value) => handleToggle('status', value)}
+                    onCopy={handleCopy}
+                    onRegenerate={handleRegenerate}
+                    onSaveSlug={handleSaveSlug}
+                    onRemoveSlug={handleRemoveSlug}
+                    notify={notify}
+                  />
+                  <ListingPanel
+                    listed={Boolean(settings.publicListing)}
+                    consoleOn={Boolean(controls.status)}
+                    onToggle={handleListingToggle}
+                  />
+                  <OwnerSettings
+                    key={`settings-${guild?.id || 'none'}`}
+                    controls={controls}
+                    details={controlDetails}
+                    consoleOn={Boolean(controls.status)}
+                    passwordProtected={Boolean(settings.passwordProtected)}
+                    botPresent={Boolean(guild?.botPresent)}
+                    inviteUrl={inviteUrl}
+                    onToggle={handleToggle}
+                    onPasswordEnable={handlePasswordEnable}
+                    onPasswordDisable={handlePasswordDisable}
+                    onPasswordUpdate={handlePasswordUpdate}
+                  />
+                  <ChannelBoard
+                    channels={channels}
+                    session={view.session}
+                    busy={busy}
+                    onJoin={(channelId) => act('/join', { channelId })}
+                    onLeave={() => askToConfirm(
+                      'Disconnect the bot?',
+                      'Playback stops and the bot leaves the voice channel.',
+                      () => act('/leave'),
+                      { cancelLabel: 'Keep bot here', confirmLabel: 'Disconnect', tone: 'danger' },
+                    )}
+                    canMove={ALL_FEATURES.move}
+                    canDisconnect={ALL_FEATURES.disconnect}
+                  />
+                </div>
+                <div className="space-y-4">
                   <Queue
                     items={view.session.queue || []}
                     busy={busy}
-                    onRemove={(index) => act(`/queue/${index}`, undefined, 'DELETE')}
+                    onRemove={(index) => act(/queue/, undefined, 'DELETE')}
                     onClear={clearQueue}
                     onReorder={reorderQueue}
                     canRemove={ALL_FEATURES.queue}
@@ -909,38 +805,40 @@ export default function OwnerApp() {
                 </div>
               </div>
             )}
-          </div>
+              </div>
 
-          <Deck
-            session={view.session}
-            busy={busy}
-            onPlay={(url) => act('/play', { url })}
-            onQueue={(url) => act('/queue', { url })}
-            onPlayback={(action) => {
-              if (action === 'cancel') {
-                act('/abort')
-                return
-              }
-              if (action === 'stop') {
-                askToConfirm(
-                  'Stop playback?',
-                  'The current track stops. The bot stays in its channel.',
-                  () => act('/playback', { action }),
-                  { cancelLabel: 'Keep playing', confirmLabel: 'Stop playback', tone: 'danger' },
-                )
-              } else {
-                act('/playback', { action })
-              }
-            }}
-            onVolume={(volume, muted) => act('/volume', { volume, muted })}
-            onSeek={(seconds) => act('/seek', { seconds })}
-            onFocusChannels={onFocusChannels}
-            features={ALL_FEATURES}
-          />
+              <Deck
+                session={view.session}
+                busy={busy}
+                onPlay={(url) => act('/play', { url })}
+                onQueue={(url) => act('/queue', { url })}
+                onPlayback={(action) => {
+                  if (action === 'cancel') {
+                    act('/abort')
+                    return
+                  }
+                  if (action === 'stop') {
+                    askToConfirm(
+                      'Stop playback?',
+                      'The current track stops. The bot stays in its channel.',
+                      () => act('/playback', { action }),
+                      { cancelLabel: 'Keep playing', confirmLabel: 'Stop playback', tone: 'danger' },
+                    )
+                  } else {
+                    act('/playback', { action })
+                  }
+                }}
+                onVolume={(volume, muted) => act('/volume', { volume, muted }, 'POST', { busy: false })}
+                onSeek={(seconds) => act('/seek', { seconds })}
+                onFocusChannels={onFocusChannels}
+                features={ALL_FEATURES}
+              />
+            </div>
+          </div>
         </main>
       </div>
 
-      <Toast toast={toast} onDismiss={dismissToast} />
+      <Toast toast={toast} />
       <ConfirmDialog confirm={confirm} onCancel={cancelConfirm} onConfirm={runConfirmed} />
     </>
   )

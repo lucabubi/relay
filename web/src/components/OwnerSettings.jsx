@@ -1,6 +1,12 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+﻿import React, { useId, useState } from 'react'
+import { SlidersHorizontal, ChevronDown, Lock, KeyRound, ExternalLink, Bot } from 'lucide-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { cn } from '@/lib/utils'
 import { FEATURE_IDS, featureInfo } from '../features.js'
-import Icon from './Icon.jsx'
 import FeatureSwitch from './FeatureSwitch.jsx'
 import PasswordDialog from './PasswordDialog.jsx'
 
@@ -19,15 +25,8 @@ export default function OwnerSettings({
   onPasswordUpdate,
 }) {
   const id = useId()
-  const bodyId = `${id}-body`
-  const contentRef = useRef(null)
-  const [height, setHeight] = useState(null)
   const [open, setOpen] = useState(() => {
-    try {
-      return window.localStorage.getItem('relay-access-open') === '1'
-    } catch {
-      return false
-    }
+    try { return window.localStorage.getItem('relay-access-open') === '1' } catch { return false }
   })
   const [enableOpen, setEnableOpen] = useState(false)
   const [enableBusy, setEnableBusy] = useState(false)
@@ -38,53 +37,19 @@ export default function OwnerSettings({
   const [updateError, setUpdateError] = useState('')
   const consoleEnabled = Boolean(consoleOn)
   const onCount = SWITCH_FEATURES.filter((feature) => controls[feature]).length
-  const passwordLabelId = `${id}-password`
-  const passwordDescriptionId = `${id}-password-description`
-  const updateInputId = `${id}-update-password`
-  const updateHelpId = `${id}-update-help`
-  const updateErrorId = `${id}-update-error`
 
-  useLayoutEffect(() => {
-    const content = contentRef.current
-    if (!content) return undefined
-
-    const measure = () => {
-      const next = content.scrollHeight
-      setHeight((current) => (current === next ? current : next))
-    }
-
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(content)
-    return () => observer.disconnect()
-  }, [controls, botPresent, inviteUrl])
-
-  function toggleOpen() {
-    setOpen((current) => {
-      const next = !current
-      try {
-        window.localStorage.setItem('relay-access-open', next ? '1' : '0')
-      } catch {
-        // Collapsing still works when storage is unavailable.
-      }
-      return next
-    })
+  function toggleOpen(next) {
+    setOpen(next)
+    try { window.localStorage.setItem('relay-access-open', next ? '1' : '0') } catch {}
   }
 
   function togglePassword(next) {
-    if (next) {
-      setEnableError('')
-      setEnableOpen(true)
-    } else {
-      onPasswordDisable()
-    }
+    if (next) { setEnableError(''); setEnableOpen(true) }
+    else onPasswordDisable()
   }
 
   async function enablePassword(password) {
-    if (!password) {
-      setEnableError('Enter a password for this server.')
-      return
-    }
+    if (!password) { setEnableError('Enter a password for this server.'); return }
     setEnableBusy(true)
     setEnableError('')
     try {
@@ -101,10 +66,7 @@ export default function OwnerSettings({
     event.preventDefault()
     if (updateBusy) return
     const password = updateValue.trim()
-    if (!password) {
-      setUpdateError('Enter a new password.')
-      return
-    }
+    if (!password) { setUpdateError('Enter a new password.'); return }
     setUpdateBusy(true)
     setUpdateError('')
     try {
@@ -119,152 +81,133 @@ export default function OwnerSettings({
   }
 
   return (
-    <section className="panel settings-panel access-panel" aria-labelledby={`${id}-title`}>
-      <h2 className="access-title-wrap">
-        <button
-          type="button"
-          className="panel-head access-head access-toggle"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={toggleOpen}
-        >
-          <span className="access-heading">
-            <span className={`access-glyph${onCount > 0 ? ' is-lit' : ''}`}>
-              <Icon name="users" size={18} />
-            </span>
-            <span className="access-copy">
-              <span className="access-title-row">
-                <span id={`${id}-title`} className="access-title">Public controls</span>
-              </span>
-              <span className="access-subtitle">Choose what listeners can do on this server.</span>
-            </span>
-          </span>
-          <span className="access-toggle-end">
-            <span className="access-count mono" aria-live="polite" aria-atomic="true">
-              {onCount}/{SWITCH_FEATURES.length} on
-            </span>
-            <Icon name="chevron" size={16} className="access-chevron" />
-          </span>
-        </button>
-      </h2>
-
-      <div
-        id={bodyId}
-        className="access-collapse"
-        style={{ height: open ? (height === null ? 'auto' : `${height}px`) : 0, opacity: open ? 1 : 0 }}
-        aria-hidden={!open}
-        inert={!open}
-      >
-        <div className="access-collapse-inner" ref={contentRef}>
-          <div className="access-controls">
-            {SWITCH_FEATURES.map((feature) => {
-              const info = featureInfo(feature, details)
-              const descriptionId = `${id}-${feature}-description`
-              return (
-                <div className="setting-row" key={feature}>
-                  <div className="setting-copy">
-                    <span className="setting-label" id={`${id}-${feature}`}>{info.label}</span>
-                    <span className="setting-description" id={descriptionId}>{info.description}</span>
-                  </div>
-                  <FeatureSwitch
-                    checked={Boolean(controls[feature])}
-                    onChange={(value) => onToggle(feature, value)}
-                    labelledBy={`${id}-${feature}`}
-                    describedBy={descriptionId}
-                    disabled={!consoleEnabled}
-                  />
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="access-password">
-            <div className="setting-row">
-              <div className="setting-copy">
-                <span className="setting-label" id={passwordLabelId}>Password protection</span>
-                <span className="setting-description" id={passwordDescriptionId}>
-                  Require a password before listeners can open this console.
-                </span>
+    <Card className="min-w-0 overflow-hidden">
+      <Collapsible open={open} onOpenChange={toggleOpen}>
+        <CardHeader className="border-b">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className={cn('mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/40 text-muted-foreground', onCount > 0 && 'border-[var(--signal)]/25 bg-[var(--signal)]/10 text-[var(--signal)]')}>
+              <SlidersHorizontal className="size-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">Public controls</CardTitle>
+                <Badge variant="secondary" className="font-mono text-[10px] tabular-nums">{onCount}/{SWITCH_FEATURES.length} on</Badge>
               </div>
-              <FeatureSwitch
-                checked={passwordProtected}
-                onChange={togglePassword}
-                labelledBy={passwordLabelId}
-                describedBy={passwordDescriptionId}
-              />
+              <CardDescription className="mt-1">Choose what listeners can do on this server.</CardDescription>
+            </div>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" size="sm" className="ml-auto shrink-0 gap-1.5 text-muted-foreground">
+                <span>{open ? 'Hide' : 'Edit'}</span>
+                <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
+              </Button>
+            </CollapsibleTrigger>
+          </div>
+        </CardHeader>
+        <CollapsibleContent>
+          <CardContent className="space-y-5 p-5">
+            <div className="grid gap-1 sm:grid-cols-2 sm:gap-x-6">
+              {SWITCH_FEATURES.map((feature) => {
+                const info = featureInfo(feature, details)
+                const descriptionId = `${id}-${feature}-description`
+                return (
+                  <div className="flex items-start justify-between gap-4 rounded-lg px-1 py-3" key={feature}>
+                    <div className="min-w-0">
+                      <span className="block text-sm font-medium" id={`${id}-${feature}`}>{info.label}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground" id={descriptionId}>{info.description}</span>
+                    </div>
+                    <FeatureSwitch
+                      checked={Boolean(controls[feature])}
+                      onChange={(value) => onToggle(feature, value)}
+                      labelledBy={`${id}-${feature}`}
+                      describedBy={descriptionId}
+                      disabled={!consoleEnabled}
+                    />
+                  </div>
+                )
+              })}
             </div>
 
-            {passwordProtected && (
-              <form className="password-update" onSubmit={updatePassword} noValidate>
-                <label htmlFor={updateInputId}>New password</label>
-                <div className="password-input-wrap">
-                  <input
-                    id={updateInputId}
-                    name="password"
-                    type={updateVisible ? 'text' : 'password'}
-                    value={updateValue}
-                    onChange={(event) => setUpdateValue(event.target.value)}
-                    autoComplete="new-password"
-                    spellCheck={false}
-                    minLength={4}
-                    maxLength={128}
-                    placeholder="Enter a new password…"
-                    aria-invalid={Boolean(updateError)}
-                    aria-describedby={updateError ? `${updateHelpId} ${updateErrorId}` : updateHelpId}
-                    disabled={updateBusy}
-                  />
-                  <button
-                    type="button"
-                    className="button button-text password-toggle"
-                    aria-label={updateVisible ? 'Hide new password' : 'Show new password'}
-                    onClick={() => setUpdateVisible((current) => !current)}
-                    disabled={updateBusy}
-                  >
-                    {updateVisible ? 'Hide' : 'Show'}
-                  </button>
-                  <button
-                    type="submit"
-                    className="button button-primary password-update-button"
-                    disabled={updateBusy || !updateValue.trim()}
-                  >
-                    {updateBusy ? 'Updating…' : 'Update password'}
-                  </button>
+            <div className="rounded-xl border bg-muted/15 p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Lock className="size-3.5 text-muted-foreground" />
+                    <span className="text-sm font-medium" id={`${id}-password`}>Password protection</span>
+                    {passwordProtected && <Badge variant="signal">Enabled</Badge>}
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground" id={`${id}-password-description`}>
+                    Require a password before listeners can open this console.
+                  </p>
                 </div>
-                <p id={updateHelpId} className="field-help">
-                  Use at least 4 characters. Changes take effect immediately.
-                </p>
-                {updateError && (
-                  <p id={updateErrorId} className="field-error" role="alert">{updateError}</p>
-                )}
-              </form>
-            )}
-          </div>
+                <FeatureSwitch
+                  checked={passwordProtected}
+                  onChange={togglePassword}
+                  labelledBy={`${id}-password`}
+                  describedBy={`${id}-password-description`}
+                />
+              </div>
 
-          {!botPresent && inviteUrl && (
-            <footer className="access-foot">
-              <span>Relay is not in this server yet.</span>
-              <a className="invite-link" href={inviteUrl} target="_blank" rel="noreferrer">
-                Invite the bot <Icon name="disc" size={15} />
-              </a>
-            </footer>
-          )}
-        </div>
-      </div>
+              {passwordProtected && (
+                <form className="mt-4 grid gap-2 border-t pt-4" onSubmit={updatePassword} noValidate>
+                  <label htmlFor={`${id}-update-password`} className="text-xs font-medium text-muted-foreground">New password</label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      id={`${id}-update-password`}
+                      name="password"
+                      type={updateVisible ? 'text' : 'password'}
+                      value={updateValue}
+                      onChange={(event) => setUpdateValue(event.target.value)}
+                      autoComplete="new-password"
+                      spellCheck={false}
+                      minLength={4}
+                      maxLength={128}
+                      placeholder="Enter a new password…"
+                      aria-invalid={Boolean(updateError)}
+                      disabled={updateBusy}
+                      className="flex-1"
+                    />
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" onClick={() => setUpdateVisible((current) => !current)} disabled={updateBusy}>
+                        {updateVisible ? 'Hide' : 'Show'}
+                      </Button>
+                      <Button type="submit" disabled={updateBusy || !updateValue.trim()}>
+                        {updateBusy ? 'Updating…' : 'Update password'}
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Use at least 4 characters. Changes take effect immediately.</p>
+                  {updateError && <p className="text-xs text-destructive" role="alert">{updateError}</p>}
+                </form>
+              )}
+            </div>
+
+            {!botPresent && inviteUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3 text-sm">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Bot className="size-4" />
+                  <span>Relay is not in this server yet.</span>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <a href={inviteUrl} target="_blank" rel="noreferrer">
+                    Invite the bot <ExternalLink className="size-3.5" />
+                  </a>
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </CollapsibleContent>
+      </Collapsible>
 
       <PasswordDialog
         open={enableOpen}
         title="Turn on password protection"
         description="Set a password listeners will enter before they can open this server’s console."
         submitLabel="Enable protection"
-        autoComplete="new-password"
         error={enableError}
         busy={enableBusy}
         onSubmit={enablePassword}
-        onCancel={() => {
-          setEnableOpen(false)
-          setEnableError('')
-        }}
+        onCancel={() => { setEnableOpen(false); setEnableError('') }}
       />
-    </section>
+    </Card>
   )
 }

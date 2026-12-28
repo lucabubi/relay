@@ -1,118 +1,57 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+﻿import React, { useEffect, useState } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 export default function PasswordDialog({
   open,
   title,
   description,
-  submitLabel,
-  help = 'Use at least 4 characters.',
-  autoComplete = 'current-password',
-  error = '',
-  busy = false,
+  submitLabel = 'Continue',
+  error,
+  busy,
   onSubmit,
   onCancel,
 }) {
-  const id = useId()
-  const inputId = `${id}-password`
-  const descriptionId = `${id}-description`
-  const helpId = `${id}-help`
-  const errorId = `${id}-error`
-  const dialogRef = useRef(null)
-  const inputRef = useRef(null)
-  const [value, setValue] = useState('')
-  const [visible, setVisible] = useState(false)
+  const [password, setPassword] = useState('')
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
+    if (open) setPassword('')
   }, [open])
 
-  useEffect(() => {
-    setValue('')
-    setVisible(false)
-    if (open) inputRef.current?.focus()
-  }, [open, title])
-
-  if (!open) return null
-
-  const describedBy = [descriptionId, helpId, error ? errorId : null].filter(Boolean).join(' ')
-
-  function handleSubmit(event) {
-    event.preventDefault()
-    if (busy) return
-    const password = value.trim()
-    if (!password) {
-      onSubmit('')
-      return
-    }
-    onSubmit(password)
-  }
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="password-dialog"
-      aria-labelledby={`${id}-title`}
-      aria-describedby={descriptionId}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) onCancel()
-      }}
-    >
-      <div className="password-dialog-inner">
-        <span className="password-dialog-glyph">
-          <Icon name="lock" size={20} />
-        </span>
-        <h2 id={`${id}-title`}>{title}</h2>
-        <p id={descriptionId} className="password-dialog-copy">{description}</p>
-
-        <form onSubmit={handleSubmit} noValidate>
-          <label htmlFor={inputId}>Password</label>
-          <div className="password-input-wrap">
-            <input
-              ref={inputRef}
-              id={inputId}
-              name="password"
-              type={visible ? 'text' : 'password'}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              autoComplete={autoComplete}
-              spellCheck={false}
-              minLength={4}
-              maxLength={128}
-              required
+    <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onCancel?.() }}>
+      <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSubmit?.(password)
+          }}
+          className="grid gap-4"
+        >
+          <div className="grid gap-2">
+            <label htmlFor="public-password" className="text-sm font-medium">Password</label>
+            <Input
+              id="public-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               aria-invalid={Boolean(error)}
-              aria-describedby={describedBy}
-              disabled={busy}
+              autoFocus
             />
-            <button
-              type="button"
-              className="button button-text password-toggle"
-              aria-label={visible ? 'Hide password' : 'Show password'}
-              onClick={() => setVisible((current) => !current)}
-              disabled={busy}
-            >
-              {visible ? 'Hide' : 'Show'}
-            </button>
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </div>
-          <p id={helpId} className="field-help">{help}</p>
-          {error && (
-            <p id={errorId} className="field-error" role="alert">{error}</p>
-          )}
-
-          <div className="password-dialog-actions">
-            <button type="button" className="button button-quiet" onClick={onCancel} disabled={busy}>
-              Cancel
-            </button>
-            <button type="submit" className="button button-primary" disabled={busy}>
-              {busy ? 'Checking…' : submitLabel}
-            </button>
-          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Back</Button>
+            <Button type="submit" disabled={busy}>{busy ? 'Checking…' : submitLabel}</Button>
+          </DialogFooter>
         </form>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   )
 }

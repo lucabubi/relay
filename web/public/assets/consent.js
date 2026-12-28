@@ -168,7 +168,7 @@
       '<section class="cc-banner" data-consent-banner role="region" aria-labelledby="cc-title" aria-describedby="cc-copy" hidden>' +
         '<p class="cc-eyebrow">Relay privacy</p>' +
         '<h2 class="cc-title" id="cc-title">Your cookie choices</h2>' +
-        '<p class="cc-copy" id="cc-copy">Strictly necessary storage keeps you signed in and runs the app. With your permission, Relay also loads Google Tag Manager, whose tags may set cookies and process technical data such as your IP address, user agent and page URL. Choose what to allow; you can change it later from Cookie settings.</p>' +
+        '<p class="cc-copy" id="cc-copy">Strictly necessary storage keeps you signed in and runs the app. With your permission, Relay also loads Google Tag Manager, whose tags may set cookies and process technical data such as your IP address, user agent and page URL. Choose what to allow; you can change it later from the Cookie button.</p>' +
         '<div class="cc-actions">' +
           '<button class="cc-btn cc-btn--accept" type="button" data-consent="accept">Accept all</button>' +
           '<button class="cc-btn cc-btn--reject" type="button" data-consent="reject">Reject non-essential</button>' +
@@ -177,6 +177,7 @@
         '<div class="cc-options" id="cc-options" hidden>' +
           '<fieldset>' +
             '<legend>Optional categories</legend>' +
+            '<p class="cc-note">These are off by default. Turn on only what you want to allow.</p>' +
             '<label class="cc-option" for="cc-analytics">' +
               '<input type="checkbox" id="cc-analytics">' +
               '<span><strong>Analytics &amp; measurement</strong><span>Loads Google Tag Manager to understand how the site is used. Tags may process IP address, user agent and page URL and may set cookies.</span></span>' +
