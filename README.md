@@ -28,11 +28,8 @@
 
 ---
 
-> [!NOTE]
-> This project is being developed with the assistance of Opencode AI models. Use at your own risk. Provided "as is", without warranty of any kind.
-
-> [!IMPORTANT]
-> I'm self-hosting this open-source project and covering all the related costs. Consider giving it a star if you find it useful. ❤
+> [!WARNING]
+> This open-source project is being developed with the assistance of Opencode AI models. Use at your own risk. Provided "as is", without warranty of any kind. I'm self-hosting it and covering all the related costs. Consider giving it a star if you find it useful. ❤
 
 Relay lets a Discord server owner control music from a clean web dashboard, then share a live public page so listeners can queue songs, move the bot, or adjust playback — only with the permissions you choose. No clunky commands. No guessing what's playing. Just one shared board for the whole room.
 
