@@ -32,7 +32,9 @@ Relay lets a Discord server owner control music from a clean web dashboard, then
 
 <p align="center">
   <a href="https://relay.lucabubi.me">
-    <img src="docs/screenshots/app-dashboard.png" alt="Relay owner dashboard showing server controls, public console settings, and the player" width="100%" />
+    <img src="docs/screenshots/app-dashboard.png" alt="Relay owner dashboard showing server controls, public console settings, and the player" width="98%" />
+    <img src="docs/screenshots/app-dashboard-qr.png" alt="Relay owner dashboard showing qr code" width="49%" />
+    <img src="docs/screenshots/app-dashboard-mobile.png" alt="Relay owner dashboard mobile view" width="49%" />
   </a>
 </p>
 
