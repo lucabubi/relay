@@ -65,6 +65,15 @@ export default function ConsolePanel({
 
   const draftPreview = draft.trim().replace(/\s+/g, '-') || 'your-name'
   const qrAvailable = Boolean(slug)
+  const displayUrl = (() => {
+    if (!publicUrl) return ''
+    try {
+      const parsed = new URL(publicUrl, window.location.origin)
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || publicUrl
+    } catch {
+      return publicUrl
+    }
+  })()
 
   return (
     <Card className="min-w-0 overflow-hidden" aria-labelledby={titleId}>
@@ -110,16 +119,16 @@ export default function ConsolePanel({
             </div>
           </div>
 
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row">
             <button
               type="button"
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-left font-mono text-[12px] text-foreground/90 transition-colors hover:bg-accent"
+              className="flex w-full min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-lg border bg-background px-3 py-2 text-left font-mono text-[12px] text-foreground/90 transition-colors hover:bg-accent"
               onClick={onCopy}
               aria-label="Copy public link"
-              title="Copy public link"
+              title={publicUrl || 'Copy public link'}
             >
               <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 truncate">{publicUrl}</span>
+              <span className="min-w-0 flex-1 truncate">{displayUrl}</span>
             </button>
             <Button type="button" variant="outline" onClick={onCopy} className="shrink-0">
               <Copy className="size-4" />
@@ -146,14 +155,14 @@ export default function ConsolePanel({
                 )}
               </div>
             ) : (
-              <form className="grid gap-3 rounded-xl border bg-background p-4" onSubmit={handleSlugSubmit}>
+              <form className="grid min-w-0 gap-3 rounded-xl border bg-background p-4" onSubmit={handleSlugSubmit}>
                 <label className="text-sm font-medium" htmlFor={`${id}-slug`}>Custom name</label>
-                <div className={cn('flex items-center rounded-lg border bg-muted/20 focus-within:ring-[3px] focus-within:ring-ring/40', slugError && 'border-destructive ring-destructive/20')}>
-                  <span className="shrink-0 border-r px-3 py-2 font-mono text-[11px] text-muted-foreground">{slugBase}</span>
+                <div className={cn('flex min-w-0 overflow-hidden rounded-lg border bg-muted/20 focus-within:ring-[3px] focus-within:ring-ring/40 max-sm:flex-col sm:items-center', slugError && 'border-destructive ring-destructive/20')}>
+                  <span className="min-w-0 border-b px-3 py-2 font-mono text-[11px] leading-5 text-muted-foreground max-sm:block max-sm:w-full max-sm:truncate sm:shrink-0 sm:border-b-0 sm:border-r" title={slugBase}>{slugBase}</span>
                   <input
                     id={`${id}-slug`}
                     ref={inputRef}
-                    className="h-9 min-w-0 flex-1 bg-transparent px-3 font-mono text-sm outline-none placeholder:text-muted-foreground/60"
+                    className="h-9 min-w-0 w-full bg-transparent px-3 font-mono text-sm outline-none placeholder:text-muted-foreground/60 sm:w-auto sm:flex-1"
                     type="text"
                     value={draft}
                     onChange={handleDraftChange}
@@ -168,8 +177,8 @@ export default function ConsolePanel({
                 {slugError ? (
                   <p className="text-xs text-destructive" role="alert">{slugError}</p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    3-40 lowercase letters, numbers or single dashes. Opens at <span className="font-mono text-foreground/80">{slugBase}{draftPreview}</span>
+                  <p className="min-w-0 text-xs text-muted-foreground">
+                    3-40 lowercase letters, numbers or single dashes. Opens at <span className="font-mono text-foreground/80 break-all">{slugBase}{draftPreview}</span>
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">

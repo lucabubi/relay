@@ -664,10 +664,11 @@ export default function PublicApp() {
   return (
     <>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground" href="#main-workspace">Skip to controls</a>
-      <div className="flex min-h-dvh flex-col bg-background">
-        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 pt-4 md:px-6 md:pt-6" id="main-workspace" tabIndex={-1}>
+      <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
+        <main className="min-h-0 flex-1 overflow-y-auto" id="main-workspace" tabIndex={-1}>
           <h1 className="sr-only">Public audio controls</h1>
-
+          <div className="flex min-h-full flex-col">
+            <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 pt-4 md:px-6 md:pt-6">
           <header className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card/70 px-4 py-3 shadow-sm backdrop-blur">
             <div className="flex min-w-0 items-center gap-3">
               {showLink && (
@@ -774,24 +775,25 @@ export default function PublicApp() {
                   />
                 </div>
               )}
+              </div>
             </div>
+            </div>
+
+            {hasSelection && !unavailable && (
+              <Deck
+                session={session}
+                busy={busy}
+                onPlay={onPlay}
+                onQueue={onQueue}
+                onPlayback={onPlayback}
+                onVolume={onVolume}
+                onSeek={onSeek}
+                onFocusChannels={onFocusChannels}
+                features={controls}
+              />
+            )}
           </div>
-
         </main>
-
-        {hasSelection && !unavailable && (
-          <Deck
-            session={session}
-            busy={busy}
-            onPlay={onPlay}
-            onQueue={onQueue}
-            onPlayback={onPlayback}
-            onVolume={onVolume}
-            onSeek={onSeek}
-            onFocusChannels={onFocusChannels}
-            features={controls}
-          />
-        )}
       </div>
 
       <PasswordDialog

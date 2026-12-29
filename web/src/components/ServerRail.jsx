@@ -16,6 +16,10 @@ function initials(name) {
 }
 
 export default function ServerRail({ guilds, selectedId, onSelect, user, onLogout }) {
+  const avatarUrl = user?.avatarUrl || (user?.avatar && user?.id
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`
+    : null)
+
   return (
     <TooltipProvider delayDuration={200}>
       <aside className="flex shrink-0 items-center gap-3 border-b bg-sidebar/80 px-3 py-2 backdrop-blur-sm md:h-full md:w-[76px] md:flex-col md:border-r md:border-b-0 md:px-3 md:py-4">
@@ -75,8 +79,8 @@ export default function ServerRail({ guilds, selectedId, onSelect, user, onLogou
                 title="Sign out"
               >
                 <Avatar className="size-10 rounded-full">
-                  {user?.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name || 'User'} /> : null}
-                  <AvatarFallback className="rounded-full bg-muted text-[11px]">{initials(user?.name)}</AvatarFallback>
+                  {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
+                  <AvatarFallback className="rounded-full bg-muted text-[11px]">{(user?.username || 'you').slice(0, 1).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <span className="absolute inset-0 grid place-items-center bg-background/80 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   <LogOut className="size-4" />
@@ -84,7 +88,7 @@ export default function ServerRail({ guilds, selectedId, onSelect, user, onLogou
               </button>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={10}>
-              <div className="font-medium">{user?.name || 'Signed in'}</div>
+              <div className="font-medium">{user?.username || 'Signed in'}</div>
               <div className="text-background/70">Sign out</div>
             </TooltipContent>
           </Tooltip>

@@ -105,7 +105,7 @@ export default function Deck({
   }
 
   return (
-    <section className={cn('sticky bottom-0 z-20 border-t bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85', collapsed && 'pb-safe')} aria-label="Audio player" aria-busy={busy}>
+    <section className={cn('sticky bottom-0 z-20 shrink-0 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/85')} aria-label="Audio player" aria-busy={busy}>
       <div className="mx-auto max-w-[1600px]">
         <div className="flex items-center gap-3 px-4 py-2 md:px-6">
           <button

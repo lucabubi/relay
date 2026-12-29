@@ -742,8 +742,8 @@ export default function OwnerApp() {
                 )}
               </div>
             ) : (
-              <div className="mx-auto grid max-w-[1600px] gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
-                <div className="space-y-4">
+              <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
+                <div className="min-w-0 space-y-4">
                   <ConsolePanel
                     key={`console-${guild?.id || 'none'}`}
                     guildId={guild?.id || null}
