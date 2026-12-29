@@ -7,14 +7,21 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
 function AvatarDot({ user }) {
+  const [failedSrc, setFailedSrc] = React.useState(null)
+  const showImage = Boolean(user.avatarUrl) && failedSrc !== user.avatarUrl
+
   return (
     <span
-      className="grid size-6 place-items-center rounded-full border-2 border-card text-[9px] font-semibold text-black/70"
+      className="grid size-6 place-items-center overflow-hidden rounded-full border-2 border-card text-[9px] font-semibold text-black/70"
       title={user.name}
       aria-label={user.name}
       style={{ backgroundColor: user.color || '#8a93a0' }}
     >
-      {user.name.slice(0, 1).toUpperCase()}
+      {showImage ? (
+        <img src={user.avatarUrl} alt="" className="size-full object-cover" onError={() => setFailedSrc(user.avatarUrl)} />
+      ) : (
+        user.name.slice(0, 1).toUpperCase()
+      )}
     </span>
   )
 }

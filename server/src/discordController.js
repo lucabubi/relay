@@ -239,6 +239,20 @@ export async function voiceChannels(guildId) {
     .filter((channel) => channel?.type === ChannelType.GuildVoice)
     .sort((a, b) => a.rawPosition - b.rawPosition)
 
+  // Without the privileged GuildMembers intent, Discord doesn't send a full
+  // member list on startup. People already in voice are in voiceStates.cache
+  // but not guild.members.cache until a VOICE_STATE_UPDATE arrives, so
+  // channel.members would omit them from the listening count and avatars.
+  // Fetch just those IDs via Get Guild Member (no extra intent or permission).
+  const missingIds = new Set()
+  for (const state of guild.voiceStates.cache.values()) {
+    if (state.channelId && !guild.members.cache.has(state.id)) missingIds.add(state.id)
+  }
+  const ids = [...missingIds]
+  for (let i = 0; i < ids.length; i += 8) {
+    await Promise.allSettled(ids.slice(i, i + 8).map((id) => guild.members.fetch(id).catch(() => null)))
+  }
+
   return channels.map((channel) => ({
     id: channel.id,
     name: channel.name,
@@ -247,6 +261,7 @@ export async function voiceChannels(guildId) {
       id: member.id,
       name: member.displayName,
       color: member.displayHexColor === '#000000' ? null : member.displayHexColor,
+      avatarUrl: member.displayAvatarURL({ size: 64 }),
     })),
   }))
 }
