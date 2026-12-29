@@ -1,4 +1,5 @@
-const STATIC_CACHE = 'relay-static-v2'
+const STATIC_CACHE = 'relay-static-v3'
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 const STATIC_ASSETS = [
   '/favicon.svg',
@@ -7,6 +8,22 @@ const STATIC_ASSETS = [
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
 ]
+
+function isFresh(response) {
+  const at = Number(response.headers.get('x-sw-cached-at'))
+  return Number.isFinite(at) && Date.now() - at < CACHE_TTL_MS
+}
+
+async function putWithTimestamp(cache, request, response) {
+  const headers = new Headers(response.headers)
+  headers.set('x-sw-cached-at', String(Date.now()))
+  const stamped = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+  await cache.put(request, stamped)
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -50,16 +67,22 @@ self.addEventListener('fetch', (event) => {
   if (!isStatic) return
 
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone()
-            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy))
-          }
-          return response
-        }),
-    ),
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE)
+      const cached = await cache.match(request)
+      if (cached && isFresh(cached)) return cached
+
+      try {
+        const response = await fetch(request)
+        if (response.ok) {
+          await putWithTimestamp(cache, request, response.clone())
+        }
+        return response
+      } catch {
+        // Network failed: serve stale cache if we have it.
+        if (cached) return cached
+        throw new Error('Network error and no cached response available')
+      }
+    })(),
   )
 })
