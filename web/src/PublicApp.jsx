@@ -298,12 +298,8 @@ export default function PublicApp() {
 
   const loadInstallCount = useCallback(async () => {
     const data = await request('/public/install-count')
-    const next = Number.isFinite(data.nextUpdateAt) ? data.nextUpdateAt : null
-    setInstalledServerCount(
-      typeof data.installedServerCount === 'number' ? data.installedServerCount : null,
-    )
-    setInstallCountNextUpdate(next)
-    return next
+    setInstalledServerCount(typeof data.installedServerCount === 'number' ? data.installedServerCount : null)
+    return Number.isFinite(data.nextUpdateAt) ? data.nextUpdateAt : null
   }, [])
 
   const loadState = useCallback(async (id, publicKey) => {
@@ -371,7 +367,6 @@ export default function PublicApp() {
         .catch(() => {
           if (alive) {
             setInstalledServerCount(null)
-            setInstallCountNextUpdate(null)
           }
           schedule(Date.now() + INSTALL_COUNT_RETRY_MS)
         })
@@ -689,7 +684,7 @@ export default function PublicApp() {
               </div>
             </div>
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Badge variant="signal">Public console</Badge>
+              <Badge variant="secondary">Public console</Badge>
               <Badge variant="outline" className="font-mono text-[10px]" title="Relay project version">{PROJECT_VERSION}</Badge>
               {hasSelection && !unavailable && (
                 <div className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1.5 text-xs text-muted-foreground">
