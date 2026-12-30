@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import FeatureSwitch from './FeatureSwitch.jsx'
 
-export default function ListingPanel({ listed, consoleOn = true, onToggle }) {
+export default function ListingPanel({ listed, consoleOn = true, pending = null, disabled = false, onToggle }) {
   const id = useId()
   const labelId = `${id}-label`
   const descriptionId = `${id}-description`
@@ -46,7 +46,8 @@ export default function ListingPanel({ listed, consoleOn = true, onToggle }) {
             onChange={onToggle}
             labelledBy={labelId}
             describedBy={descriptionId}
-            disabled={!enabled}
+            disabled={!enabled || disabled || Boolean(pending)}
+            pending={pending}
           />
         </div>
       </div>

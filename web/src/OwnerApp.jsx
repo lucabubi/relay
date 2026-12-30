@@ -26,6 +26,8 @@ import Toast from './components/Toast.jsx'
 import ConfirmDialog from './components/ConfirmDialog.jsx'
 import { INSTALL_COUNT_RETRY_MS } from './updateCountdown.js'
 import { PROJECT_VERSION } from './version.js'
+import { useRequestedAction } from './hooks/useRequestedAction.js'
+import ConsoleSkeleton, { DeckSkeleton } from './components/ConsoleSkeleton.jsx'
 import { Button } from '@/components/ui/button.jsx'
 import { Badge } from '@/components/ui/badge.jsx'
 import { Card } from '@/components/ui/card.jsx'
@@ -107,6 +109,7 @@ export default function OwnerApp() {
   const [bootError, setBootError] = useState(null)
   const [guilds, setGuilds] = useState([])
   const [guildsLoading, setGuildsLoading] = useState(true)
+  const [guildDataLoading, setGuildDataLoading] = useState(true)
   const [installedServerCount, setInstalledServerCount] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [view, setView] = useState({ channels: [], session: noSession })
@@ -130,6 +133,7 @@ export default function OwnerApp() {
   const settingsSeq = useRef(0)
   const boardRef = useRef(null)
   const lastErrorRef = useRef('')
+  const { pending, run, cancel, pendingFor, isPending } = useRequestedAction({ delaySeconds: 2 })
 
   const notify = useCallback((message, tone = 'error') => {
     setToast({ key: Date.now() + Math.random(), message, tone })
@@ -179,6 +183,7 @@ export default function OwnerApp() {
     setBandwidthHistory([])
     setBusy(false)
     setConfirm(null)
+    setGuildDataLoading(true)
   }, [])
 
   useEffect(() => {
@@ -265,20 +270,30 @@ export default function OwnerApp() {
     loadGuilds().catch((error) => notify(error.message))
   }, [user, loadGuilds, notify])
 
+  // Wait for state, settings and bandwidth before showing real controls so a
+  // guild switch never flashes empty switches and defaults before data lands.
   useEffect(() => {
-    if (!user || !selectedId) return
-    loadState(selectedId).catch((error) => notify(error.message))
-  }, [user, selectedId, loadState, notify])
-
-  useEffect(() => {
-    if (!user || !selectedId) return
-    loadSettings(selectedId).catch((error) => notify(error.message))
-  }, [user, selectedId, loadSettings, notify])
-
-  useEffect(() => {
-    if (!user || !selectedId) return
-    loadBandwidth(selectedId).catch(() => {})
-  }, [user, selectedId, loadBandwidth])
+    if (!user || !selectedId || guildsLoading) return undefined
+    let alive = true
+    setGuildDataLoading(true)
+    Promise.allSettled([
+      loadState(selectedId),
+      loadSettings(selectedId),
+      loadBandwidth(selectedId),
+    ]).then((results) => {
+      if (!alive) return
+      for (const result of results) {
+        if (result.status === 'rejected' && result.reason?.code !== 'LOAD_CANCELLED') {
+          notify(result.reason?.message)
+          break
+        }
+      }
+      setGuildDataLoading(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [user, selectedId, guildsLoading, loadState, loadSettings, loadBandwidth, notify])
 
   useEffect(() => {
     if (!user) return undefined
@@ -429,11 +444,12 @@ export default function OwnerApp() {
     const url = new URL(window.location.href)
     clearGuildView(selectedIdRef.current)
     settingsSeq.current += 1
+    cancel()
     selectedIdRef.current = id
     url.searchParams.set('guild', id)
     window.history.replaceState({}, '', url)
     setSelectedId(id)
-  }, [clearGuildView])
+  }, [clearGuildView, cancel])
 
   const cancelConfirm = useCallback(() => setConfirm(null), [])
 
@@ -454,7 +470,7 @@ export default function OwnerApp() {
     }
     const seq = settingsSeq.current + 1
     settingsSeq.current = seq
-    request(`/guilds/${encodeURIComponent(guildId)}/settings`, {
+    return request(`/guilds/${encodeURIComponent(guildId)}/settings`, {
       method: 'PUT',
       body: { controls: next },
     })
@@ -637,6 +653,22 @@ export default function OwnerApp() {
     }
   }, [selectedId, applySettings, notify, loadSettings])
 
+  // Discord rate-limits rapid voice-state changes. Hold connect/disconnect and
+  // channel switches for a short requested -> processing countdown so rapid clicks
+  // cannot trigger a temporary cooldown. Settings/listing toggles are local API
+  // writes (no Discord call) so they stay immediate.
+  const requestedJoin = useCallback((channelId) => {
+    const name = channels.find((channel) => channel.id === channelId)?.name || 'the voice channel'
+    return run(`join:${channelId}`, () => act('/join', { channelId }), `Moving the bot to ${name}`)
+  }, [run, channels, act])
+
+  const requestedLeave = useCallback(() => askToConfirm(
+    'Disconnect the bot?',
+    'Playback stops and the bot leaves the voice channel.',
+    () => run('leave', () => act('/leave'), 'Disconnecting the bot'),
+    { cancelLabel: 'Keep bot here', confirmLabel: 'Disconnect', tone: 'danger' },
+  ), [askToConfirm, run, act])
+
   const onFocusChannels = useCallback(() => {
     boardRef.current?.querySelector('[data-channel-row]')?.focus()
   }, [])
@@ -689,8 +721,8 @@ export default function OwnerApp() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold tracking-tight">{guild?.name || 'No server selected'}</p>
                 <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className={`size-1.5 rounded-full ${view.session.connected ? 'bg-[var(--signal)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_20%,transparent)]' : 'bg-muted-foreground/40'}`} />
-                  <span className="truncate">{statusLabel}</span>
+                  <span className={`size-1.5 rounded-full ${!guildDataLoading && view.session.connected ? 'bg-[var(--signal)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_20%,transparent)]' : 'bg-muted-foreground/40'}`} />
+                  <span className="truncate">{guildDataLoading ? 'Loading server…' : statusLabel}</span>
                 </div>
               </div>
             </div>
@@ -741,6 +773,8 @@ export default function OwnerApp() {
                   </Button>
                 )}
               </div>
+            ) : guildDataLoading ? (
+              <ConsoleSkeleton variant="owner" />
             ) : (
               <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
                 <div className="min-w-0 space-y-4">
@@ -781,13 +815,9 @@ export default function OwnerApp() {
                     channels={channels}
                     session={view.session}
                     busy={busy}
-                    onJoin={(channelId) => act('/join', { channelId })}
-                    onLeave={() => askToConfirm(
-                      'Disconnect the bot?',
-                      'Playback stops and the bot leaves the voice channel.',
-                      () => act('/leave'),
-                      { cancelLabel: 'Keep bot here', confirmLabel: 'Disconnect', tone: 'danger' },
-                    )}
+                    pending={pending}
+                    onJoin={requestedJoin}
+                    onLeave={requestedLeave}
                     canMove={ALL_FEATURES.move}
                     canDisconnect={ALL_FEATURES.disconnect}
                   />
@@ -795,8 +825,8 @@ export default function OwnerApp() {
                 <div className="space-y-4">
                   <Queue
                     items={view.session.queue || []}
-                    busy={busy}
-                    onRemove={(index) => act(/queue/, undefined, 'DELETE')}
+                    busy={busy || isPending}
+                    onRemove={(index) => act(`/queue/${index}`, undefined, 'DELETE')}
                     onClear={clearQueue}
                     onReorder={reorderQueue}
                     canRemove={ALL_FEATURES.queue}
@@ -807,9 +837,10 @@ export default function OwnerApp() {
             )}
               </div>
 
+              {guildDataLoading ? <DeckSkeleton /> : (
               <Deck
                 session={view.session}
-                busy={busy}
+                busy={busy || isPending}
                 onPlay={(url) => act('/play', { url })}
                 onQueue={(url) => act('/queue', { url })}
                 onPlayback={(action) => {
@@ -833,6 +864,7 @@ export default function OwnerApp() {
                 onFocusChannels={onFocusChannels}
                 features={ALL_FEATURES}
               />
+              )}
             </div>
           </div>
         </main>

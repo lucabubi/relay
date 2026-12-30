@@ -17,6 +17,8 @@ export default function ConsolePanel({
   slug = null,
   slugBase = '',
   guildId = null,
+  pending = null,
+  disabled = false,
   onToggle,
   onCopy,
   onRegenerate,
@@ -94,7 +96,7 @@ export default function ConsolePanel({
           </p>
         </div>
         <div className="ml-auto shrink-0 self-start">
-          <FeatureSwitch checked={on} onChange={onToggle} labelledBy={titleId} describedBy={descriptionId} />
+          <FeatureSwitch checked={on} onChange={onToggle} labelledBy={titleId} describedBy={descriptionId} pending={pending} disabled={disabled || Boolean(pending)} />
         </div>
       </div>
 
@@ -139,17 +141,17 @@ export default function ConsolePanel({
           <div className="mt-3">
             {!editing ? (
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" variant="secondary" size="sm" onClick={startEditing}>
+                <Button type="button" variant="secondary" size="sm" onClick={startEditing} disabled={disabled}>
                   <Pencil className="size-3.5" />
                   {slug ? 'Change name' : 'Customize link'}
                 </Button>
                 {slug ? (
-                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onRemoveSlug}>
+                  <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onRemoveSlug} disabled={disabled}>
                     <Trash2 className="size-3.5" />
                     Remove permanent link
                   </Button>
                 ) : (
-                  <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onRegenerate}>
+                  <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onRegenerate} disabled={disabled}>
                     Regenerate link
                   </Button>
                 )}

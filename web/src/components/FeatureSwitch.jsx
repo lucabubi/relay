@@ -1,10 +1,16 @@
 ﻿import * as React from 'react'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import { cn } from '@/lib/utils'
+import { PendingChip } from './ActionPendingBanner.jsx'
 
 // Compatible with existing FeatureSwitch API (onChange) and shadcn (onCheckedChange)
-function FeatureSwitch({ checked, onChange, onCheckedChange, labelledBy, describedBy, disabled, className }) {
+function FeatureSwitch({ checked, onChange, onCheckedChange, labelledBy, describedBy, disabled, pending, className }) {
   const handle = onCheckedChange || onChange
+
+  if (pending) {
+    return <PendingChip pending={pending} className={className} />
+  }
+
   return (
     <SwitchPrimitive.Root
       data-slot="switch"

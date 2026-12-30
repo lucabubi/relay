@@ -19,6 +19,8 @@ export default function OwnerSettings({
   passwordProtected = false,
   botPresent = true,
   inviteUrl,
+  pendingFor = () => null,
+  disabled = false,
   onToggle,
   onPasswordEnable,
   onPasswordDisable,
@@ -109,6 +111,7 @@ export default function OwnerSettings({
               {SWITCH_FEATURES.map((feature) => {
                 const info = featureInfo(feature, details)
                 const descriptionId = `${id}-${feature}-description`
+                const pending = pendingFor(`switch:${feature}`)
                 return (
                   <div className="flex items-start justify-between gap-4 rounded-lg px-1 py-3" key={feature}>
                     <div className="min-w-0">
@@ -120,7 +123,8 @@ export default function OwnerSettings({
                       onChange={(value) => onToggle(feature, value)}
                       labelledBy={`${id}-${feature}`}
                       describedBy={descriptionId}
-                      disabled={!consoleEnabled}
+                      disabled={!consoleEnabled || disabled || Boolean(pending)}
+                      pending={pending}
                     />
                   </div>
                 )
@@ -144,6 +148,8 @@ export default function OwnerSettings({
                   onChange={togglePassword}
                   labelledBy={`${id}-password`}
                   describedBy={`${id}-password-description`}
+                  disabled={disabled || Boolean(pendingFor('switch:password'))}
+                  pending={pendingFor('switch:password')}
                 />
               </div>
 

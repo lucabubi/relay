@@ -23,6 +23,8 @@ import PublicServerPicker from './components/PublicServerPicker.jsx'
 import PublicInstallWidget from './components/PublicInstallWidget.jsx'
 import { INSTALL_COUNT_RETRY_MS } from './updateCountdown.js'
 import { PROJECT_VERSION } from './version.js'
+import { useRequestedAction } from './hooks/useRequestedAction.js'
+import ConsoleSkeleton, { DeckSkeleton } from './components/ConsoleSkeleton.jsx'
 import { Button } from '@/components/ui/button.jsx'
 import { Badge } from '@/components/ui/badge.jsx'
 import { Card } from '@/components/ui/card.jsx'
@@ -174,6 +176,7 @@ export default function PublicApp() {
   const [serversLoading, setServersLoading] = useState(true)
   const [installedServerCount, setInstalledServerCount] = useState(null)
   const [view, setView] = useState({ channels: [], session: noSession })
+  const channels = view.channels
   const [controls, setControls] = useState(emptyControls)
   const [controlDetails, setControlDetails] = useState({})
   const [busy, setBusy] = useState(false)
@@ -181,13 +184,17 @@ export default function PublicApp() {
   const [confirm, setConfirm] = useState(null)
   const [notShared, setNotShared] = useState(false)
   const [noticeDismissed, setNoticeDismissed] = useState(readNoticeDismissed)
+  const [stateLoadedFor, setStateLoadedFor] = useState('')
   const boardRef = useRef(null)
   const lastErrorRef = useRef('')
+  const { pending, run, cancel, isPending } = useRequestedAction({ delaySeconds: 2 })
 
   const applyRoute = useCallback((previousId) => {
     const route = readRoute()
     clearSpectrum(previousId)
     clearBandwidth(previousId)
+    cancel()
+    setStateLoadedFor('')
     setPendingServer(null)
     setPasswordError('')
     lastErrorRef.current = ''
@@ -202,7 +209,7 @@ export default function PublicApp() {
     setKey(route.slug ? '' : route.key)
     setSlug(route.slug)
     setAccess(route.slug ? '' : readAccess(route.guild, route.key))
-  }, [])
+  }, [cancel])
 
   useEffect(() => {
     markInitialHistory(initial.slug || (initial.guild && initial.key) ? 'console' : 'list')
@@ -315,6 +322,8 @@ export default function PublicApp() {
   }, [access])
 
   const restartSlug = useCallback(() => {
+    cancel()
+    setStateLoadedFor('')
     setResolving(true)
     setNotShared(false)
     setRouteError(null)
@@ -326,7 +335,7 @@ export default function PublicApp() {
     setView({ channels: [], session: noSession })
     setControls(emptyControls())
     setControlDetails({})
-  }, [])
+  }, [cancel])
 
   const handleLoadFailure = useCallback((error) => {
     if (error.code === 'PASSWORD_REQUIRED' && guildId && key) {
@@ -392,14 +401,23 @@ export default function PublicApp() {
     const protectedServer = serverForId(guildId)?.passwordProtected
     if (protectedServer && !readAccess(guildId, key)) return undefined
     let alive = true
+    const stateKey = `${guildId}:${key}:${access}`
     setNotShared(false)
     loadState(guildId, key)
-      .then(() => alive && setNotShared(false))
-      .catch((error) => alive && handleLoadFailure(error))
+      .then(() => {
+        if (!alive) return
+        setNotShared(false)
+        setStateLoadedFor(stateKey)
+      })
+      .catch((error) => {
+        if (!alive) return
+        handleLoadFailure(error)
+        setStateLoadedFor(stateKey)
+      })
     return () => {
       alive = false
     }
-  }, [guildId, key, serverForId, serversLoading, pendingServer, loadState, handleLoadFailure])
+  }, [guildId, key, access, serverForId, serversLoading, pendingServer, loadState, handleLoadFailure])
 
   const handleSocketState = useCallback((state) => {
     if (!state) return
@@ -514,6 +532,8 @@ export default function PublicApp() {
       return
     }
     clearSpectrum(guildId)
+    cancel()
+    setStateLoadedFor('')
     pushSelection(server.id, server.key, server.slug || '')
     setGuildId(server.id)
     setKey(server.key)
@@ -527,11 +547,13 @@ export default function PublicApp() {
     setControlDetails({})
     clearBandwidth(guildId)
     setNotShared(false)
-  }, [guildId])
+  }, [guildId, cancel])
 
   const showPicker = useCallback(() => {
     clearSpectrum(guildId)
     clearBandwidth(guildId)
+    cancel()
+    setStateLoadedFor('')
     setGuildId('')
     setKey('')
     setSlug('')
@@ -547,7 +569,7 @@ export default function PublicApp() {
     setNotShared(false)
     if (window.history.state?.fromList) window.history.back()
     else replaceList()
-  }, [guildId])
+  }, [guildId, cancel])
 
   const submitPassword = useCallback(async (password) => {
     const server = pendingServer
@@ -574,20 +596,23 @@ export default function PublicApp() {
     }
   }, [pendingServer, selectServer])
 
+  // Hold connect, disconnect and channel switches for a short requested ->
+  // processing countdown so rapid clicks cannot hit a Discord cooldown.
   const onJoin = useCallback((channelId) => {
     if (!controls.move) return
-    act({ action: 'join', channelId })
-  }, [controls.move, act])
+    const name = channels.find((channel) => channel.id === channelId)?.name || 'the voice channel'
+    run(`join:${channelId}`, () => act({ action: 'join', channelId }), `Moving the bot to ${name}`)
+  }, [controls.move, channels, run, act])
 
   const onLeave = useCallback(() => {
     if (!controls.disconnect) return
     askToConfirm(
       'Disconnect the bot?',
       'Playback stops and the bot leaves the voice channel.',
-      () => act({ action: 'leave' }),
+      () => run('leave', () => act({ action: 'leave' }), 'Disconnecting the bot'),
       { cancelLabel: 'Keep bot here', confirmLabel: 'Disconnect', tone: 'danger' },
     )
-  }, [controls.disconnect, askToConfirm, act])
+  }, [controls.disconnect, askToConfirm, run, act])
 
   const onPlay = useCallback((url) => {
     if (!controls.play) return
@@ -654,11 +679,16 @@ export default function PublicApp() {
 
   const hasSelection = Boolean(guildId && key)
   const session = view.session
-  const channels = view.channels
   const serverName = serverForId(guildId)?.name || 'this server'
   const showLink = Boolean(hasSelection || slug)
   const unavailable = Boolean(routeError) || (hasSelection && notShared)
   const opening = Boolean(slug) && !hasSelection && resolving
+  const consoleLoading = Boolean(
+    hasSelection
+    && !unavailable
+    && !pendingServer
+    && (serversLoading || stateLoadedFor !== `${guildId}:${key}:${access}`),
+  )
   const enabled = useMemo(() => FEATURE_IDS.filter((id) => controls[id]), [controls])
 
   return (
@@ -689,9 +719,9 @@ export default function PublicApp() {
               <Badge variant="outline" className="font-mono text-[10px]" title="Relay project version">{PROJECT_VERSION}</Badge>
               {hasSelection && !unavailable && (
                 <div className="inline-flex items-center gap-2 rounded-full border bg-background/70 px-3 py-1.5 text-xs text-muted-foreground">
-                  <span className={`size-1.5 rounded-full ${session.connected ? 'bg-[var(--signal)]' : 'bg-muted-foreground/40'}`} />
+                  <span className={`size-1.5 rounded-full ${!consoleLoading && session.connected ? 'bg-[var(--signal)]' : 'bg-muted-foreground/40'}`} />
                   <span className="max-w-[180px] truncate">
-                    {session.connected ? (channels.find((channel) => channel.id === session.channelId)?.name || 'connected') : 'bot idle'}
+                    {consoleLoading ? 'Loading server…' : session.connected ? (channels.find((channel) => channel.id === session.channelId)?.name || 'connected') : 'bot idle'}
                   </span>
                 </div>
               )}
@@ -710,7 +740,7 @@ export default function PublicApp() {
               </div>
             )}
 
-            {hasSelection && !unavailable && enabled.length > 0 && (
+            {!consoleLoading && hasSelection && !unavailable && enabled.length > 0 && (
               <div className="flex flex-wrap items-center gap-2" role="note" aria-label="Controls shared with you">
                 <span className="text-xs font-medium text-muted-foreground">Shared with you</span>
                 {enabled.map((id) => (
@@ -719,7 +749,7 @@ export default function PublicApp() {
               </div>
             )}
 
-            {hasSelection && !unavailable && <BandwidthMeter guildId={guildId} />}
+            {!consoleLoading && hasSelection && !unavailable && <BandwidthMeter guildId={guildId} />}
 
             <div ref={boardRef} className="min-h-0 flex-1">
               {opening ? (
@@ -754,12 +784,15 @@ export default function PublicApp() {
                     </Card>
                   </div>
                 </div>
+              ) : consoleLoading ? (
+                <ConsoleSkeleton variant="public" />
               ) : (
                 <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.9fr)]">
                   <ChannelBoard
                     channels={channels}
                     session={session}
                     busy={busy}
+                    pending={pending}
                     onJoin={onJoin}
                     onLeave={onLeave}
                     canMove={controls.move}
@@ -767,7 +800,7 @@ export default function PublicApp() {
                   />
                   <Queue
                     items={session.queue || []}
-                    busy={busy}
+                    busy={busy || isPending}
                     onRemove={onRemove}
                     onClear={onClearQueue}
                     onReorder={onRequeue}
@@ -779,10 +812,10 @@ export default function PublicApp() {
             </div>
             </div>
 
-            {hasSelection && !unavailable && (
+            {hasSelection && !unavailable && (consoleLoading ? <DeckSkeleton /> : (
               <Deck
                 session={session}
-                busy={busy}
+                busy={busy || isPending}
                 onPlay={onPlay}
                 onQueue={onQueue}
                 onPlayback={onPlayback}
@@ -791,7 +824,7 @@ export default function PublicApp() {
                 onFocusChannels={onFocusChannels}
                 features={controls}
               />
-            )}
+            ))}
           </div>
         </main>
       </div>

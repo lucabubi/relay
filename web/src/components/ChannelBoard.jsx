@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
+import { PendingChip } from './ActionPendingBanner.jsx'
 
 function AvatarDot({ user }) {
   const [failedSrc, setFailedSrc] = React.useState(null)
@@ -30,6 +31,7 @@ export default function ChannelBoard({
   channels,
   session,
   busy,
+  pending = null,
   onJoin,
   onLeave,
   canMove = true,
@@ -40,6 +42,8 @@ export default function ChannelBoard({
   const moveEnabled = canMove !== false
   const disconnectEnabled = canDisconnect !== false
   const currentChannel = channels.find((channel) => channel.id === session?.channelId)
+  const leavePending = pending?.id === 'leave' ? pending : null
+  const locked = busy || Boolean(pending)
 
   return (
     <Card className="min-w-0 overflow-hidden" aria-labelledby="channels-title">
@@ -65,12 +69,13 @@ export default function ChannelBoard({
                 variant="outline"
                 size="sm"
                 onClick={onLeave}
-                disabled={busy || !disconnectEnabled}
+                disabled={locked || !disconnectEnabled}
                 aria-label={`Disconnect the bot from ${currentChannel?.name || 'the voice channel'}`}
               >
                 <LogOut className="size-3.5" />
                 Disconnect
               </Button>
+              {leavePending && <PendingChip pending={leavePending} />}
               {!disconnectEnabled && <span className="text-[11px] text-muted-foreground">Turned off by the owner.</span>}
             </div>
           )}
@@ -94,6 +99,7 @@ export default function ChannelBoard({
               {channels.map((channel) => {
                 const here = channel.id === session?.channelId
                 const playingHere = here && session.playback === 'playing'
+                const rowPending = pending?.id === `join:${channel.id}` ? pending : null
                 const title = here ? `Bot is in ${channel.name}` : moveEnabled ? `Move bot to ${channel.name}` : disabledReason
                 return (
                   <button
@@ -103,9 +109,11 @@ export default function ChannelBoard({
                       'group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors outline-none',
                       'hover:bg-accent/50 focus-visible:bg-accent/50 disabled:pointer-events-none',
                       here && 'bg-[var(--signal)]/[0.06]',
+                      rowPending?.phase === 'requested' && 'bg-amber-500/[0.08]',
+                      rowPending?.phase === 'processing' && 'bg-sky-500/[0.08]',
                     )}
                     onClick={() => onJoin(channel.id)}
-                    disabled={busy || here || !moveEnabled}
+                    disabled={locked || here || !moveEnabled}
                     title={title}
                   >
                     <span className={cn(
@@ -130,7 +138,9 @@ export default function ChannelBoard({
                       'ml-2 inline-flex w-24 shrink-0 items-center justify-end gap-1.5 text-xs font-medium',
                       here ? 'text-[var(--signal)]' : moveEnabled ? 'text-muted-foreground group-hover:text-foreground' : 'text-muted-foreground/60',
                     )}>
-                      {here ? (
+                      {rowPending ? (
+                        <PendingChip pending={rowPending} className="h-5 min-w-8 px-1 text-[10px]" />
+                      ) : here ? (
                         <><span className="size-1.5 rounded-full bg-[var(--signal)]" /> Here</>
                       ) : moveEnabled ? (
                         <><MoveRight className="size-3.5" /> Move here</>
