@@ -65,18 +65,20 @@ export default function ChannelBoard({
           </div>
           {connected && (
             <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onLeave}
-                disabled={locked || !disconnectEnabled}
-                aria-label={`Disconnect the bot from ${currentChannel?.name || 'the voice channel'}`}
-              >
-                <LogOut className="size-3.5" />
-                Disconnect
-              </Button>
-              {leavePending && <PendingChip pending={leavePending} />}
+              <div className="flex items-center gap-2">
+                {leavePending && <PendingChip pending={leavePending} />}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onLeave}
+                  disabled={locked || !disconnectEnabled}
+                  aria-label={`Disconnect the bot from ${currentChannel?.name || 'the voice channel'}`}
+                >
+                  <LogOut className="size-3.5" />
+                  Disconnect
+                </Button>
+              </div>
               {!disconnectEnabled && <span className="text-[11px] text-muted-foreground">Turned off by the owner.</span>}
             </div>
           )}
