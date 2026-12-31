@@ -257,12 +257,15 @@ export async function voiceChannels(guildId) {
     id: channel.id,
     name: channel.name,
     position: channel.rawPosition,
-    users: [...channel.members.values()].map((member) => ({
-      id: member.id,
-      name: member.displayName,
-      color: member.displayHexColor === '#000000' ? null : member.displayHexColor,
-      avatarUrl: member.displayAvatarURL({ size: 64 }),
-    })),
+    // Only human listeners belong in the count/avatars; exclude bots (including Relay).
+    users: [...channel.members.values()]
+      .filter((member) => !member.user?.bot)
+      .map((member) => ({
+        id: member.id,
+        name: member.displayName,
+        color: member.displayHexColor === '#000000' ? null : member.displayHexColor,
+        avatarUrl: member.displayAvatarURL({ size: 64 }),
+      })),
   }))
 }
 
