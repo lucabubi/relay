@@ -20,10 +20,15 @@
 </p>
 
 <p align="center">
+  <img alt="Discord" src="https://img.shields.io/badge/Discord-bot-5865F2?style=flat-square&logo=discord&logoColor=white" />
   <img alt="Version" src="https://img.shields.io/badge/version-v1.3-1f6f5c?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-2b2f36?style=flat-square" />
-  <img alt="Node" src="https://img.shields.io/badge/node-22.5%2B-2b2f36?style=flat-square" />
-  <img alt="Discord" src="https://img.shields.io/badge/Discord-bot-5865F2?style=flat-square&logo=discord&logoColor=white" />
+</p>
+
+<p align="center">
+  <a href="https://status.lucabubi.me">
+    <img alt="lucabubi.me status" src="https://status.lucabubi.me/svg?type=4&theme=light" />
+  </a>
 </p>
 
 ---
@@ -223,6 +228,12 @@ Relay is licensed under the **GNU General Public License v3.0**. See [LICENSE](L
 ## Credits
 
 Made with ❤ by [luca](https://github.com/lucabubi).
+
+<p align="center">
+  <a href="https://status.lucabubi.me">
+    <img alt="lucabubi.me status" src="https://status.lucabubi.me/svg?type=1&theme=light" />
+  </a>
+</p>
 
 <p align="center">
   <a href="https://relay.lucabubi.me">
