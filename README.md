@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="web/public/favicon.svg" width="96" alt="Relay icon" />
+  <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer">
+    <img src="web/public/favicon.svg" width="96" alt="Relay icon" />
+  </a>
 </p>
 
 <h1 align="center">Relay</h1>
@@ -10,13 +12,13 @@
 </p>
 
 <p align="center">
-  <a href="https://relay.lucabubi.me"><strong>relay.lucabubi.me</strong></a>
+  <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer"><strong>relay.lucabubi.me</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://relay.lucabubi.me/public">Public consoles</a>
+  <a href="https://relay.lucabubi.me/public" target="_blank" rel="noopener noreferrer">Public consoles</a>
   &nbsp;·&nbsp;
-  <a href="#quick-start">Self-host</a>
+  <a href="#quick-start" target="_blank" rel="noopener noreferrer">Self-host</a>
   &nbsp;·&nbsp;
-  <a href="#license">License</a>
+  <a href="#license" target="_blank" rel="noopener noreferrer">License</a>
 </p>
 
 <p align="center">
@@ -26,12 +28,11 @@
 </p>
 
 <p align="center">
-  <a href="https://status.lucabubi.me">
+  <a href="https://status.lucabubi.me" target="_blank" rel="noopener noreferrer">
     <img alt="lucabubi.me status" src="https://status.lucabubi.me/svg?type=4&theme=light" />
   </a>
 </p>
 
----
 
 > [!WARNING]
 > This open-source project is being developed with the assistance of Opencode AI models. Provided "as is", without warranty of any kind. I'm self-hosting it and covering all the related costs. Consider giving it a star if you find it useful. ❤
@@ -39,7 +40,7 @@
 Relay lets a Discord server owner control music from a clean web dashboard, then share a live public page so listeners can queue songs, move the bot, or adjust playback — only with the permissions you choose. No clunky commands. No guessing what's playing. Just one shared board for the whole room.
 
 <p align="center">
-  <a href="https://relay.lucabubi.me">
+  <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer">
     <img src="docs/screenshots/app-dashboard.png" alt="Relay owner dashboard showing server controls, public console settings, and the player" width="98%" />
     <img src="docs/screenshots/app-dashboard-qr.png" alt="Relay owner dashboard showing qr code" width="49%" />
     <img src="docs/screenshots/app-dashboard-mobile.png" alt="Relay owner dashboard mobile view" width="49%" />
@@ -61,7 +62,9 @@ Relay lets a Discord server owner control music from a clean web dashboard, then
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/public-console.png" alt="Relay public console showing a shared server view" width="100%" />
+      <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer">
+        <img src="docs/screenshots/public-console.png" alt="Relay public console showing a shared server view" width="100%" />
+      </a>
     </td>
     <td width="50%">
       <h3>Made to be shared</h3>
@@ -87,7 +90,7 @@ Relay lets a Discord server owner control music from a clean web dashboard, then
 ### Requirements
 
 - **Node.js 22.5+** (Relay uses the built-in `node:sqlite` module)
-- **Python 3** available at install time (`yt-dlp-exec` downloads the yt-dlp binary)
+- **Python 3.10+** available at install time (`yt-dlp-exec` downloads the yt-dlp binary)
 - **ffmpeg** is provided by `ffmpeg-static` by default (`FFMPEG_PATH` can override it)
 
 ### Run locally
@@ -115,7 +118,7 @@ The server serves the built landing page, owner app, and public app.
 
 ## Connect a real Discord bot
 
-1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
+1. Create an application in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Discord Developer Portal</a>.
 2. Add an OAuth2 redirect:
    - local dev: `http://localhost:5173/app`
    - production: `https://your-domain/app`
@@ -223,24 +226,22 @@ Issues and pull requests are welcome. If you're reporting a bug, include:
 
 ## License
 
-Relay is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+Relay is licensed under the **GNU General Public License v3.0**. See <a href="LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>.
 
 ## Credits
 
-Made with ❤ by [luca](https://github.com/lucabubi).
+Made with ❤ by <a href="https://github.com/lucabubi" target="_blank" rel="noopener noreferrer">luca</a>.
 
 <p align="center">
-  <a href="https://status.lucabubi.me">
+  <a href="https://status.lucabubi.me" target="_blank" rel="noopener noreferrer">
     <img alt="lucabubi.me status" src="https://status.lucabubi.me/svg?type=1&theme=light" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://relay.lucabubi.me">
-    <img src="web/public/favicon.svg" width="28" alt="Relay icon" />
+  <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer">
+    <img src="web/public/favicon.svg" width="32" alt="Relay icon" />
   </a>
-</p>
-
-<p align="center">
+  <br />
   <sub>Relay is not affiliated with or endorsed by Discord Inc.</sub>
 </p>
