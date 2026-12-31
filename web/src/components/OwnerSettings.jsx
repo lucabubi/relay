@@ -137,7 +137,7 @@ export default function OwnerSettings({
                   <div className="flex items-center gap-2">
                     <Lock className="size-3.5 text-muted-foreground" />
                     <span className="text-sm font-medium" id={`${id}-password`}>Password protection</span>
-                    {passwordProtected && <Badge variant="signal">Enabled</Badge>}
+                    {passwordProtected && <Badge variant="live">Enabled</Badge>}
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground" id={`${id}-password-description`}>
                     Require a password before listeners can open this console.
