@@ -264,8 +264,11 @@ export async function voiceChannels(guildId) {
     const states = byChannel.get(channel.id) || []
     const users = []
     for (const state of states) {
+      // Exclude the bot itself even when member object is unavailable.
+      if (state.id === guild.client.user?.id) continue
       const member = state.member || guild.members.cache.get(state.id)
-      if (member?.user?.bot) continue
+      const user = member?.user || guild.client.users.cache.get(state.id)
+      if (user?.bot) continue
       if (member) {
         users.push({
           id: member.id,
@@ -274,8 +277,11 @@ export async function voiceChannels(guildId) {
           avatarUrl: member.displayAvatarURL({ size: 64 }),
         })
       } else {
-        // Voice state exists but member couldn't be resolved; keep the count honest.
-        users.push({ id: state.id, name: 'Listener', color: null, avatarUrl: null })
+        // Voice state exists but member couldn't be resolved; keep the count honest
+        // for humans, but never invent a listener for a known bot.
+        if (user?.bot === false || !user) {
+          users.push({ id: state.id, name: 'Listener', color: null, avatarUrl: null })
+        }
       }
     }
     return { id: channel.id, name: channel.name, position: channel.rawPosition, users }
