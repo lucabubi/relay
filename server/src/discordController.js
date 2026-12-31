@@ -239,34 +239,47 @@ export async function voiceChannels(guildId) {
     .filter((channel) => channel?.type === ChannelType.GuildVoice)
     .sort((a, b) => a.rawPosition - b.rawPosition)
 
-  // Without the privileged GuildMembers intent, Discord doesn't send a full
-  // member list on startup. People already in voice are in voiceStates.cache
-  // but not guild.members.cache until a VOICE_STATE_UPDATE arrives, so
-  // channel.members would omit them from the listening count and avatars.
-  // Fetch just those IDs via Get Guild Member (no extra intent or permission).
-  const missingIds = new Set()
+  // Source of truth is voiceStates cache (updated by VOICE_STATE_UPDATE).
+  // We avoid channel.members because it drops states whose GuildMember object
+  // isn't cached (common at startup without the privileged GuildMembers intent).
+  const byChannel = new Map()
   for (const state of guild.voiceStates.cache.values()) {
-    if (state.channelId && !guild.members.cache.has(state.id)) missingIds.add(state.id)
-  }
-  const ids = [...missingIds]
-  for (let i = 0; i < ids.length; i += 8) {
-    await Promise.allSettled(ids.slice(i, i + 8).map((id) => guild.members.fetch(id).catch(() => null)))
+    if (!state.channelId) continue
+    const list = byChannel.get(state.channelId) || []
+    list.push(state)
+    byChannel.set(state.channelId, list)
   }
 
-  return channels.map((channel) => ({
-    id: channel.id,
-    name: channel.name,
-    position: channel.rawPosition,
-    // Only human listeners belong in the count/avatars; exclude bots (including Relay).
-    users: [...channel.members.values()]
-      .filter((member) => !member.user?.bot)
-      .map((member) => ({
-        id: member.id,
-        name: member.displayName,
-        color: member.displayHexColor === '#000000' ? null : member.displayHexColor,
-        avatarUrl: member.displayAvatarURL({ size: 64 }),
-      })),
-  }))
+  // Fetch only uncached member objects so we can show name/avatar and exclude bots.
+  // Uses GET /guilds/{guild.id}/members/{user.id} (no privileged intent).
+  const missingIds = []
+  for (const state of guild.voiceStates.cache.values()) {
+    if (state.channelId && !state.member && !guild.members.cache.has(state.id)) missingIds.push(state.id)
+  }
+  for (let i = 0; i < missingIds.length; i += 8) {
+    await Promise.allSettled(missingIds.slice(i, i + 8).map((id) => guild.members.fetch(id).catch(() => null)))
+  }
+
+  return channels.map((channel) => {
+    const states = byChannel.get(channel.id) || []
+    const users = []
+    for (const state of states) {
+      const member = state.member || guild.members.cache.get(state.id)
+      if (member?.user?.bot) continue
+      if (member) {
+        users.push({
+          id: member.id,
+          name: member.displayName,
+          color: member.displayHexColor === '#000000' ? null : member.displayHexColor,
+          avatarUrl: member.displayAvatarURL({ size: 64 }),
+        })
+      } else {
+        // Voice state exists but member couldn't be resolved; keep the count honest.
+        users.push({ id: state.id, name: 'Listener', color: null, avatarUrl: null })
+      }
+    }
+    return { id: channel.id, name: channel.name, position: channel.rawPosition, users }
+  })
 }
 
 function headerArgs(headers = {}) {
