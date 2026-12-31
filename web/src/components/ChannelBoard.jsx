@@ -44,6 +44,7 @@ export default function ChannelBoard({
   const currentChannel = channels.find((channel) => channel.id === session?.channelId)
   const leavePending = pending?.id === 'leave' ? pending : null
   const locked = busy || Boolean(pending)
+  const listenerCount = channels.reduce((sum, channel) => sum + (channel.users?.length || 0), 0)
 
   return (
     <Card className="min-w-0 overflow-hidden" aria-labelledby="channels-title">
@@ -53,7 +54,7 @@ export default function ChannelBoard({
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle id="channels-title" className="text-base">Voice channels</CardTitle>
               <Badge variant="secondary" className="gap-1 font-mono text-[10px] tabular-nums">
-                <Users className="size-3" /> {channels.length}
+                <Users className="size-3" /> {listenerCount}
               </Badge>
             </div>
             <CardDescription className="mt-1">
