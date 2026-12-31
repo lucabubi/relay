@@ -1,5 +1,5 @@
-﻿import React, { useId, useState } from 'react'
-import { SlidersHorizontal, ChevronDown, Lock, KeyRound, ExternalLink, Bot } from 'lucide-react'
+import React, { useId, useState } from 'react'
+import { SlidersHorizontal, ChevronDown, Lock, KeyRound, ExternalLink, Bot, Eye, EyeOff } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -157,29 +157,37 @@ export default function OwnerSettings({
                 <form className="mt-4 grid gap-2 border-t pt-4" onSubmit={updatePassword} noValidate>
                   <label htmlFor={`${id}-update-password`} className="text-xs font-medium text-muted-foreground">New password</label>
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input
-                      id={`${id}-update-password`}
-                      name="password"
-                      type={updateVisible ? 'text' : 'password'}
-                      value={updateValue}
-                      onChange={(event) => setUpdateValue(event.target.value)}
-                      autoComplete="new-password"
-                      spellCheck={false}
-                      minLength={4}
-                      maxLength={128}
-                      placeholder="Enter a new password…"
-                      aria-invalid={Boolean(updateError)}
-                      disabled={updateBusy}
-                      className="flex-1"
-                    />
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" onClick={() => setUpdateVisible((current) => !current)} disabled={updateBusy}>
-                        {updateVisible ? 'Hide' : 'Show'}
-                      </Button>
-                      <Button type="submit" disabled={updateBusy || !updateValue.trim()}>
-                        {updateBusy ? 'Updating…' : 'Update password'}
-                      </Button>
+                    <div className="relative flex-1">
+                      <Input
+                        id={`${id}-update-password`}
+                        name="password"
+                        type={updateVisible ? 'text' : 'password'}
+                        value={updateValue}
+                        onChange={(event) => setUpdateValue(event.target.value)}
+                        autoComplete="new-password"
+                        spellCheck={false}
+                        minLength={4}
+                        maxLength={128}
+                        placeholder="Enter a new password."
+                        aria-invalid={Boolean(updateError)}
+                        disabled={updateBusy}
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setUpdateVisible((current) => !current)}
+                        disabled={updateBusy}
+                        className="absolute inset-y-0 right-2 my-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                        aria-label={updateVisible ? 'Hide password' : 'Show password'}
+                        aria-pressed={updateVisible}
+                        title={updateVisible ? 'Hide password' : 'Show password'}
+                      >
+                        {updateVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
                     </div>
+                    <Button type="submit" disabled={updateBusy || !updateValue.trim()}>
+                      {updateBusy ? 'Updating.' : 'Update password'}
+                    </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">Use at least 4 characters. Changes take effect immediately.</p>
                   {updateError && <p className="text-xs text-destructive" role="alert">{updateError}</p>}
