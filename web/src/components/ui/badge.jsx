@@ -11,6 +11,7 @@ const badgeVariants = cva(
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
         destructive: 'border-transparent bg-destructive/15 text-destructive',
         outline: 'text-foreground',
+        warning: 'border-transparent bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
         signal: 'border-transparent bg-[color:color-mix(in_oklab,var(--signal)_18%,transparent)] text-[var(--signal-foreground)]',
         live: 'border-transparent bg-[color:color-mix(in_oklab,var(--signal)_18%,transparent)] text-[var(--signal)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--signal)_30%,transparent)]',
       },

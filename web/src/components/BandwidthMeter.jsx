@@ -142,7 +142,10 @@ export default function BandwidthMeter({ guildId, history: initialHistory, varia
       <Card className="min-w-0 overflow-hidden" aria-labelledby="bandwidth-title">
         <CardHeader className="border-b">
           <div>
-            <CardTitle id="bandwidth-title" className="text-base">Bandwidth</CardTitle>
+            <div className="flex items-center gap-2">
+              <CardTitle id="bandwidth-title" className="text-base">Bandwidth</CardTitle>
+              <Badge variant="default" className="shrink-0">beta - known bugs</Badge>
+            </div>
             <CardDescription className="mt-1">Audio the bot sends, updated live.</CardDescription>
           </div>
           <CardAction>
@@ -187,6 +190,7 @@ export default function BandwidthMeter({ guildId, history: initialHistory, varia
     <div className="flex items-center gap-3 rounded-xl border bg-card/70 px-4 py-2.5 text-sm text-muted-foreground" role="status" aria-label="Live session bandwidth">
       <Activity className="size-4 shrink-0 text-[var(--signal)]" />
       <span className="font-medium text-foreground/85">Bandwidth</span>
+      <Badge variant="default" className="shrink-0">beta - known bugs</Badge>
       <span className="font-mono text-xs tabular-nums text-[var(--signal)]">{formatRate(sessionRate)}</span>
       <span className="font-mono text-xs tabular-nums">{formatBytes(sessionBytes)} this track</span>
       <span className="relative ml-auto flex size-2">
