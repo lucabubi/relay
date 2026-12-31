@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://relay.lucabubi.me" target="_blank" rel="noopener noreferrer">
-    <img src="web/public/favicon.svg" width="96" alt="Relay icon" />
+    <img src="web/public/favicon.svg" width="128" alt="Relay icon" />
   </a>
 </p>
 
