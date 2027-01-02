@@ -598,7 +598,12 @@ async function bakeDraw(el, fx, st, gen) {
   let src = null;
   for (const t0 = performance.now(); performance.now() - t0 < 10000;) {
     if (el.__fx !== api) return;                                    // replaced meanwhile
-    if (gen !== st.gen || !st.near) { api.destroy(); if (st.near) queueBake(el, fx, st); return; }
+    if (gen !== st.gen || !st.near) {
+      api.destroy();
+      if (!el.querySelector(':scope > canvas.fx-canvas.is-baked')) stand(el, fx); // keep a visible ground if bake is interrupted
+      if (st.near && st.dirty) queueBake(el, fx, st);
+      return;
+    }
     if (el.dataset.fxFallback) { st.dirty = false; return; }      // no WebGL: the CSS fallback stays
     const c = el.querySelector(':scope > canvas.fx-canvas:not(.is-baked)');
     if (c && c.style.opacity === '1') { src = c; break; }

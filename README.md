@@ -23,7 +23,7 @@
 
 <p align="center">
   <img alt="Discord" src="https://img.shields.io/badge/Discord-bot-5865F2?style=flat-square&logo=discord&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-v1.3-1f6f5c?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-v1.4-1f6f5c?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-2b2f36?style=flat-square" />
 </p>
 

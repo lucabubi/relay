@@ -3,7 +3,8 @@
    corners of a card, so it can neither sit flush against the section before or after, nor spill out of
    its own section. Inside the stage, the cover is the ground of the section before it with a round hole
    (mask) of radius --mo-r at --mo-cx/--mo-cy, and the ring is a hairline circle of the same radius.
-   Once the hole has uncovered the whole stage (.is-open) the stage is taken off the screen. At rest (a
+   Once the hole has uncovered the whole stage (.is-open) the stage is hidden with visibility (keeping its
+   box measurable so reversing the scroll never flashes a closed cover). At rest (a
    phone, reduced motion, no script) it does not exist. The words and pictures are made whole by the
    script (moment.js), not here: with no script nothing is hidden. */
 .mo-io { --mo-r: 0px; --mo-scale: 0; --mo-cx: 50%; --mo-cy: 50%; --mo-gap: clamp(8px, 1.2vw, 18px); position: relative; overflow: clip; }
@@ -15,5 +16,5 @@
   transform: translate(-50%, -50%) scale(var(--mo-scale)); border-radius: 50%; border: 1px solid var(--accent); will-change: transform; }
 .mo-io--surface { --mo-from: var(--p-surface, var(--surface)); }
 .mo-io--inverse { --mo-from: var(--p-inv-bg, var(--bg)); }
-.mo-io.is-open > .mo-io__stage { display: none; }
+.mo-io.is-open > .mo-io__stage { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .mo-io > .mo-io__stage { display: none; } }
